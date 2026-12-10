@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102d25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LiRod SolarPro">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>LiRod SolarPro</title>
+<style>
+:root{--green:#102d25;--green2:#244b3b;--gold:#d6a52c;--bg:#f3f6f3;--ink:#17231d;--muted:#65736b;--line:#dce5de;--card:#fff;--danger:#a33b32}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+header{background:var(--green);color:#fff;padding:18px 18px 20px;border-radius:0 0 22px 22px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:12px;letter-spacing:2px;color:#c9dcd0}.logo{font-size:25px;font-weight:800;margin-top:3px}.sun{color:var(--gold);font-size:30px}
+.hero{background:var(--green2);padding:16px;border-radius:15px;margin-top:17px}.hero small{color:#d2e6d9}.hero h2{margin:6px 0;font-size:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.stat{background:#315744;border-radius:12px;padding:10px}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:#d2e6d9}
+main{padding:17px;max-width:760px;margin:auto}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px}.sectionhead h3{margin:0;font-size:18px}.pill{font-size:11px;background:#e7f0e9;color:#24523b;padding:6px 9px;border-radius:99px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile,.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 2px 8px #173d2410}
+.tile{min-height:105px;text-align:left;color:var(--ink);cursor:pointer}.tile .ico{font-size:23px}.tile b{display:block;margin-top:8px;font-size:14px}.tile small{color:var(--muted)}
+.card{margin-bottom:12px}.card h3{margin:0 0 12px;font-size:17px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;border:1px solid #ccd8cf;border-radius:10px;padding:12px;font-size:16px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:11px;background:var(--green);color:#fff;padding:12px 15px;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{background:#e7eee9;color:var(--green)}button.gold{background:var(--gold);color:#17231d}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.result{background:#edf5ef;border-radius:12px;padding:13px;margin-top:12px}.result strong{font-size:22px;display:block;color:var(--green)}
+.note{font-size:12px;color:var(--muted);line-height:1.45}.warning{background:#fff4df;color:#75531a;border-radius:10px;padding:10px;font-size:12px;margin-top:10px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:var(--muted);padding:5px 10px;font-size:11px}nav button.active{color:var(--green);background:#eaf1eb}
+.back{background:transparent;color:var(--green);padding:0;margin-bottom:12px}.hidden{display:none!important}
+h1{font-size:22px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin-bottom:15px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}main{padding:24px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div><div class="brand">LIROD SOLAR POWER</div><div class="logo">SolarPro</div></div><div class="sun">☀</div></div>
+ <div class="hero"><small>SOLAR DESIGN & ENGINEERING</small><h2>Design smarter.<br>Install better.</h2><small id="connect">Checking connection…</small></div>
+ <div class="stats"><div class="stat"><b id="projectCount">0</b><span>Projects</span></div><div class="stat"><b id="customerCount">0</b><span>Customers</span></div><div class="stat"><b id="quoteCount">0</b><span>Quotes</span></div></div>
+</header>
+<main>
+<section id="home">
+ <div class="sectionhead"><h3>Main tools</h3><span class="pill">12 modules</span></div>
+ <div class="grid" id="moduleGrid"></div>
+ <div class="card" style="margin-top:14px"><h3>Quick note</h3><p class="note">Your calculations and saved project records are stored on this device. Export important records regularly. Live solar data, supplier updates and cloud sync require internet access.</p></div>
+</section>
+<section id="moduleView" class="hidden">
+ <button class="back" onclick="goHome()">← Back to dashboard</button>
+ <h1 id="moduleTitle"></h1><div class="sub" id="moduleDesc"></div>
+ <div id="moduleBody"></div>
+</section>
+<section id="projects" class="hidden">
+ <h1>Projects & Customers</h1><div class="sub">Locally saved on this iPhone/browser.</div>
+ <div class="card"><h3>New project</h3>
+ <label>Customer name</label><input id="pCustomer" placeholder="Customer / company">
+ <label>Project name</label><input id="pName" placeholder="e.g. 6 kW Hybrid Installation">
+ <label>System size (kW)</label><input id="pSize" type="number" min="0" step=".1" placeholder="6">
+ <div class="actions"><button onclick="saveProject()">Save project</button><button class="secondary" onclick="exportData()">Export records</button></div></div>
+ <div class="card"><h3>Saved projects</h3><div id="projectList" class="note">No projects saved yet.</div></div>
+</section>
+<section id="settings" class="hidden">
+ <h1>Settings</h1><div class="sub">LiRod SolarPro local configuration.</div>
+ <div class="card"><h3>Business defaults</h3>
+ <label>Business name</label><input id="businessName" value="LiRod Solar Power">
+ <label>Default equipment markup (%)</label><input id="markup" type="number" value="20">
+ <label>Currency</label><input value="PHP – Philippine Peso" disabled>
+ <div class="actions"><button onclick="saveSettings()">Save settings</button><button class="secondary" onclick="exportData()">Export backup</button></div></div>
+ <div class="card"><h3>Application information</h3><p class="note">Build 0.1.0 · PWA foundation · Local storage enabled. This development build is a prototype and has not completed formal engineering validation or QA.</p></div>
+</section>
+</main>
+<nav>
+ <button class="active" id="navHome" onclick="showTab('home')">⌂<br>Home</button>
+ <button id="navTools" onclick="showTab('home')">▦<br>Tools</button>
+ <button id="navProjects" onclick="showTab('projects')">▣<br>Projects</button>
+ <button id="navSettings" onclick="showTab('settings')">⚙<br>Settings</button>
+</nav>
+<script>
+const modules=[
+["solar","☀","Solar Production Calculator","Estimate PV energy output."],
+["pv","▥","PV System Sizing","Panel quantity and array capacity."],
+["battery","▣","Battery Sizing","Battery energy and backup estimate."],
+["inverter","ϟ","Inverter Sizing","Load and inverter capacity estimate."],
+["roof","⌂","Roof & Panel Layout","Estimate panel fit on a roof."],
+["electrical","⌁","Electrical Engineering","Basic voltage-drop estimate."],
+["quote","₱","Quotation Generator","Build a preliminary customer estimate."],
+["equipment","▤","Equipment Database","Save equipment specifications."],
+["customers","♙","Customer Management","Maintain customer records."],
+["roi","↗","ROI & Savings","Estimate bill savings and payback."],
+["installer","✓","Installer Field Tools","Site and commissioning checklist."],
+["academy","▣","PV Learning Center","Technical learning topics."]
+];
+const $=id=>document.getElementById(id);
+let data=JSON.parse(localStorage.getItem("lirodData")||'{"projects":[],"customers":[],"quotes":[],"equipment":[],"settings":{"business":"LiRod Solar Power","markup":20}}');
+function persist(){localStorage.setItem("lirodData",JSON.stringify(data));updateStats()}
+function updateStats(){$("projectCount").textContent=data.projects.length;$("customerCount").textContent=data.customers.length;$("quoteCount").textContent=data.quotes.length}
+function showTab(tab){["home","moduleView","projects","settings"].forEach(x=>$(x).classList.add("hidden"));$(tab).classList.remove("hidden");["Home","Tools","Projects","Settings"].forEach(x=>$("nav"+x).classList.remove("active"));if(tab==="home")$("navHome").classList.add("active");if(tab==="projects")$("navProjects").classList.add("active");if(tab==="settings")$("navSettings").classList.add("active");if(tab==="projects")renderProjects()}
+function goHome(){showTab("home")}
+$("moduleGrid").innerHTML=modules.map(m=>`<button class="tile" onclick="openModule('${m[0]}')"><span class="ico">${m[1]}</span><b>${m[2]}</b><small>${m[3]}</small></button>`).join("");
+function field(id,label,placeholder,type="number",step="any"){return `<label>${label}</label><input id="${id}" type="${type}" step="${step}" placeholder="${placeholder}">`}
+function result(id){return `<div id="${id}" class="result hidden"></div>`}
+function openModule(id){
+ showTab("moduleView");let m=modules.find(x=>x[0]===id);$("moduleTitle").textContent=m[2];$("moduleDesc").textContent=m[3];let b="";
+ if(id==="solar")b=`<div class="card"><h3>Daily PV production estimate</h3>${field("kwp","PV array capacity (kWp)","e.g. 6")}${field("psh","Peak sun hours (hours/day)","e.g. 4.5")}${field("pr","Performance ratio (%)","e.g. 80")}<button onclick="calcSolar()">Calculate production</button>${result("out")}<p class="note">Estimate only. Actual yield depends on location, weather, shading, orientation and system losses.</p></div>`;
+ if(id==="pv")b=`<div class="card"><h3>PV array sizing</h3>${field("target","Target array size (kWp)","e.g. 6")}${field("watt","Panel rating (W)","e.g. 620")}<button onclick="calcPV()">Calculate panels</button>${result("out")}</div>`;
+ if(id==="battery")b=`<div class="card"><h3>Battery sizing estimate</h3>${field("load","Average load (W)","e.g. 800")}${field("hours","Backup duration (hours)","e.g. 8")}${field("voltage","Battery nominal voltage (V)","51.2")}${field("dod","Usable depth of discharge (%)","80")}${field("eff","Inverter efficiency (%)","92")}<button onclick="calcBattery()">Calculate battery</button>${result("out")}<p class="note">Final selection must respect battery BMS current, charge/discharge limits and manufacturer requirements.</p></div>`;
+ if(id==="inverter")b=`<div class="card"><h3>Inverter capacity estimate</h3>${field("running","Simultaneous running load (W)","e.g. 3500")}${field("surge","Additional surge allowance (%)","e.g. 25")}<button onclick="calcInv()">Estimate inverter size</button>${result("out")}<p class="note">Also verify motor starting surge, power factor, phase, ambient derating and inverter overload curves.</p></div>`;
+ if(id==="roof")b=`<div class="card"><h3>Roof panel fit estimate</h3>${field("rl","Usable roof length (m)","e.g. 12")}${field("rw","Usable roof width (m)","e.g. 5")}${field("pl","Panel long dimension (m)","e.g. 2.4")}${field("pw","Panel short dimension (m)","e.g. 1.13")}<button onclick="calcRoof()">Estimate panel count</button>${result("out")}<p class="note">Preliminary rectangular fit only. Deduct setbacks, access paths, obstructions and structural limitations.</p></div>`;
+ if(id==="electrical")b=`<div class="card"><h3>Basic DC voltage-drop estimate</h3>${field("amps","Current (A)","e.g. 15")}${field("length","One-way cable length (m)","e.g. 20")}${field("area","Conductor area (mm²)","e.g. 6")}${field("volt","Circuit voltage (V)","e.g. 400")}<label>Conductor</label><select id="metal"><option value="0.0175">Copper</option><option value="0.0282">Aluminium</option></select><button onclick="calcDrop()">Calculate voltage drop</button>${result("out")}<p class="note">Simplified resistive DC estimate at nominal resistivity. Not a cable ampacity or protection-device selection. AC circuits require additional factors.</p></div>`;
+ if(id==="quote")b=`<div class="card"><h3>Preliminary quotation</h3>${field("equipCost","Equipment cost (₱)","e.g. 120000")}${field("laborCost","Labor (₱)","15000")}${field("transportCost","Transportation (₱)","1500")}<label>Equipment markup (%)</label><input id="quoteMarkup" type="number" value="${data.settings.markup||20}"><button onclick="calcQuote()">Calculate quotation</button>${result("out")}<p class="note">Markup is applied to equipment cost only. Confirm tax, warranty, exclusions and payment terms separately.</p></div>`;
+ if(id==="equipment")b=`<div class="card"><h3>Add equipment record</h3><label>Equipment name</label><input id="eqName" placeholder="e.g. 620 W PV module"><label>Category</label><select id="eqCat"><option>Solar panel</option><option>Inverter</option><option>Battery</option><option>Protection</option><option>Mounting</option><option>Other</option></select>${field("eqPrice","Supplier cost (₱)","e.g. 8000")}<label>Specification / model</label><input id="eqSpec" placeholder="Model and technical details"><button onclick="saveEquipment()">Save equipment</button><div id="eqList"></div></div>`;
+ if(id==="customers")b=`<div class="card"><h3>Add customer</h3><label>Customer name</label><input id="custName" placeholder="Full name"><label>Phone</label><input id="custPhone" type="tel" placeholder="Contact number"><label>Site address</label><textarea id="custAddress" placeholder="Installation address"></textarea><button onclick="saveCustomer()">Save customer</button><div id="custList"></div></div>`;
+ if(id==="roi")b=`<div class="card"><h3>Solar savings estimate</h3>${field("bill","Current monthly electricity bill (₱)","e.g. 8000")}${field("offset","Estimated bill offset (%)","e.g. 70")}${field("cost","Installed system price (₱)","e.g. 250000")}<button onclick="calcROI()">Calculate savings</button>${result("out")}<p class="note">Simplified payback estimate; excludes tariff changes, degradation, financing, export credits, maintenance and utility billing rules.</p></div>`;
+ if(id==="installer")b=`<div class="card"><h3>Installation checklist</h3><div id="checks">${["Approved design and permits reviewed","Roof and mounting structure inspected","PPE and isolation procedures confirmed","PV modules and mounting inspected","DC polarity and string Voc verified","Grounding and bonding inspected","AC/DC protection devices verified","Inverter settings and battery BMS checked","Commissioning tests recorded","Customer handover completed"].map((x,i)=>`<label><input type="checkbox" style="width:auto;margin-right:8px" class="check"> ${x}</label>`).join("")}</div><button onclick="saveChecklist()">Save checklist progress</button><div id="checkMsg" class="note"></div></div>`;
+ if(id==="academy")b=`<div class="card"><h3>PV Learning Center</h3>${["Solar PV fundamentals","Series and parallel panel connections","MPPT operation and string design","Hybrid inverter operating modes","LiFePO₄ battery basics and BMS","DC and AC protection principles","Grounding, bonding and electrical safety","System commissioning and maintenance"].map((x,i)=>`<details style="padding:12px 0;border-bottom:1px solid #dce5de"><summary><b>${x}</b></summary><p class="note">${["Photovoltaic modules convert sunlight into DC electricity. Array output varies with irradiance, temperature, shading and orientation.","Series connections increase voltage; parallel connections increase current. Check all module and inverter limits.","An MPPT tracks the operating point of a PV string. Confirm operating voltage and current ranges against the inverter datasheet.","Hybrid inverters coordinate PV, battery, grid and loads according to configuration and approved settings.","Battery usable energy depends on nominal voltage, capacity, permitted depth of discharge and BMS limits.","Protection design must consider fault current, voltage ratings, interrupting capacity and applicable standards.","Use approved grounding and bonding methods. Isolate sources and follow safe work procedures.","Commissioning includes inspection, polarity, insulation, grounding, settings and documented functional tests."][i]}</p></details>`).join("")}</div>`;
+ $("moduleBody").innerHTML=b;
+ if(id==="equipment")renderEquipment();if(id==="customers")renderCustomers();
+}
+function val(id){let x=parseFloat($(id).value);return Number.isFinite(x)?x:NaN}
+function showResult(html){$("out").innerHTML=html;$("out").classList.remove("hidden")}
+function money(x){return "₱"+x.toLocaleString("en-PH",{maximumFractionDigits:2})}
+function calcSolar(){let p=val("kwp"),h=val("psh"),r=val("pr")/100;if(p<=0||h<=0||r<=0||r>1)return alert("Enter valid positive values; PR must be 1–100%.");let d=p*h*r;showResult(`<strong>${d.toFixed(2)} kWh/day</strong>Estimated monthly: ${(d*30).toFixed(1)} kWh<br>Estimated yearly: ${(d*365).toFixed(0)} kWh`)}
+function calcPV(){let t=val("target"),w=val("watt");if(t<=0||w<=0)return alert("Enter valid values.");let n=Math.ceil(t*1000/w);showResult(`<strong>${n} panels</strong>Actual array: ${(n*w/1000).toFixed(2)} kWp<br>Target: ${t.toFixed(2)} kWp`)}
+function calcBattery(){let l=val("load"),h=val("hours"),v=val("voltage"),d=val("dod")/100,e=val("eff")/100;if(l<=0||h<=0||v<=0||d<=0||d>1||e<=0||e>1)return alert("Check all values and percentages.");let need=l*h/(d*e)/1000,ah=need*1000/v;showResult(`<strong>${need.toFixed(2)} kWh nominal</strong>Approximate capacity: ${ah.toFixed(1)} Ah at ${v} V<br>Load energy: ${(l*h/1000).toFixed(2)} kWh`)}
+function calcInv(){let l=val("running"),s=val("surge");if(l<=0||s<0)return alert("Enter valid values.");let n=l*(1+s/100);showResult(`<strong>${(n/1000).toFixed(2)} kW</strong>Preliminary continuous rating target: ${(n/1000).toFixed(2)} kW`)}
+function calcRoof(){let rl=val("rl"),rw=val("rw"),pl=val("pl"),pw=val("pw");if([rl,rw,pl,pw].some(x=>x<=0))return alert("Enter positive dimensions.");let a=Math.floor(rl/pl)*Math.floor(rw/pw),b=Math.floor(rl/pw)*Math.floor(rw/pl);showResult(`<strong>${Math.max(a,b)} panels (geometric estimate)</strong>Arrangement A: ${a}<br>Rotated arrangement: ${b}`)}
+function calcDrop(){let i=val("amps"),l=val("length"),a=val("area"),v=val("volt"),rho=val("metal");if(i<=0||l<=0||a<=0||v<=0)return alert("Enter valid values.");let vd=2*l*i*rho/a,p=vd/v*100;showResult(`<strong>${vd.toFixed(2)} V drop</strong>Approximate voltage drop: ${p.toFixed(2)}%<br>Receiving voltage estimate: ${(v-vd).toFixed(2)} V`)}
+function calcQuote(){let e=val("equipCost"),l=val("laborCost"),t=val("transportCost"),m=val("quoteMarkup");if([e,l,t,m].some(x=>x<0||!Number.isFinite(x)))return alert("Enter valid non-negative values.");let total=e*(1+m/100)+l+t;data.quotes.push({date:new Date().toISOString(),equipment:e,labor:l,transport:t,markup:m,total});persist();showResult(`<strong>${money(total)}</strong>Equipment with markup: ${money(e*(1+m/100))}<br>Labor: ${money(l)}<br>Transportation: ${money(t)}`)}
+function saveProject(){let c=$("pCustomer").value.trim(),n=$("pName").value.trim(),s=parseFloat($("pSize").value);if(!c||!n)return alert("Enter customer and project names.");data.projects.push({customer:c,name:n,size:Number.isFinite(s)?s:null,date:new Date().toISOString()});persist();$("pCustomer").value=$("pName").value=$("pSize").value="";renderProjects();alert("Project saved on this device.")}
+function renderProjects(){$("projectList").innerHTML=data.projects.length?data.projects.map((p,i)=>`<div class="row"><div><b>${esc(p.name)}</b><br><span class="note">${esc(p.customer)} · ${p.size??"—"} kW</span></div><button class="secondary" onclick="deleteProject(${i})">Delete</button></div>`).join(""):"No projects saved yet."}
+function deleteProject(i){if(confirm("Delete this project?")){data.projects.splice(i,1);persist();renderProjects()}}
+function saveSettings(){data.settings.business=$("businessName").value;data.settings.markup=val("markup")||0;persist();alert("Settings saved.")}
+function saveEquipment(){let n=$("eqName").value.trim(),p=val("eqPrice");if(!n||p<0||!Number.isFinite(p))return alert("Enter equipment name and valid cost.");data.equipment.push({name:n,category:$("eqCat").value,price:p,spec:$("eqSpec").value});persist();renderEquipment();alert("Equipment saved locally.")}
+function renderEquipment(){let el=$("eqList");if(el)el.innerHTML=data.equipment.map(x=>`<div class="row"><div><b>${esc(x.name)}</b><br><span class="note">${esc(x.category)} · ${money(x.price)} · ${esc(x.spec)}</span></div></div>`).join("")}
+function saveCustomer(){let n=$("custName").value.trim();if(!n)return alert("Enter customer name.");data.customers.push({name:n,phone:$("custPhone").value,address:$("custAddress").value});persist();renderCustomers();alert("Customer saved locally.")}
+function renderCustomers(){let el=$("custList");if(el)el.innerHTML=data.customers.map(x=>`<div class="row"><div><b>${esc(x.name)}</b><br><span class="note">${esc(x.phone)} · ${esc(x.address)}</span></div></div>`).join("")}
+function calcROI(){let b=val("bill"),o=val("offset")/100,c=val("cost");if(b<=0||o<=0||o>1||c<=0)return alert("Enter valid values; offset must be 1–100%.");let saving=b*o;showResult(`<strong>${money(saving)} / month</strong>Estimated annual savings: ${money(saving*12)}<br>Simple payback: ${(c/(saving*12)).toFixed(1)} years`)}
+function saveChecklist(){let n=document.querySelectorAll(".check:checked").length;$("checkMsg").textContent=`${n} of 10 checklist items checked. This checklist is a record aid, not a substitute for approved commissioning procedures.`}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lirod-solarpro-backup.json";a.click();URL.revokeObjectURL(a.href)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+updateStats();$("businessName").value=data.settings.business||"LiRod Solar Power";$("markup").value=data.settings.markup??20;
+$("connect").textContent=navigator.onLine?"Online · Local storage ready":"Offline · Local storage ready";
+window.addEventListener("online",()=>$("connect").textContent="Online · Local storage ready");
+window.addEventListener("offline",()=>$("connect").textContent="Offline · Local storage ready");
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
