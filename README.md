@@ -1,4 +1,4 @@
-# LiRod SolarPro – Development Build 0.5.0
+# LiRod SolarPro – Development Build 0.10.11
 
 Phase 4 development build containing Milestones 1–3. This is an incremental update of the existing HTML/CSS/JavaScript offline-first PWA.
 
@@ -139,3 +139,428 @@ Limitations:
 - BOM item costs are included in quotation totals and equipment markup.
 - Existing inventory records without brand values remain supported.
 - Phase 5 regression testing must be repeated for this scope change; Build 0.9.0 QA does not cover this feature.
+
+
+## Build 0.9.2 – PV System BOM Templates
+
+Added editable starting BOM templates for 3 kW, 5 kW, 6 kW, 8 kW and 10 kW nominal AC hybrid PV system sizes:
+- PV module quantity is calculated from selected system size and editable module wattage (default 620 W): ceil(kW × 1,000 ÷ module W).
+- Inventory selection for PV modules and hybrid inverter is required.
+- Optional inventory-linked groups: battery, mounting, DC protection, AC protection, cable/wire, and electrical accessories / grounding.
+- Default quantities for optional groups are editable planning placeholders; the user must confirm actual battery architecture, mounting bill, cable lengths, protection design and accessory quantities.
+- Selected inventory items are added as BOM-linked equipment lines in the quotation and included in its saved BOM snapshot and printable BOM schedule.
+- Brand, model/SKU, purchase cost, available stock and inventory ID remain linked/snapshotted through the existing BOM feature.
+- Template generation does not deduct or reserve inventory.
+
+Engineering limitation:
+- Panel count is a rough starting estimate only. It is not a validated PV array design or string layout. Verify module Voc/Vmp/Isc/Imp, temperature-corrected string Voc, inverter MPPT voltage/current limits, DC/AC ratio, roof layout, battery/BMS requirements, protection, cable sizing, grounding and applicable Philippine requirements before issuing a final design or purchase order.
+- Templates do not automatically determine battery capacity, conductor lengths, breaker/fuse ratings or mounting hardware quantities.
+- This is a Phase 4 development enhancement; Phase 5 regression QA must cover this feature before deployment.
+
+
+## Build 0.9.3 – Hybrid / Off-grid BOM templates and compatibility screening
+
+Added 14 template combinations:
+- Hybrid: 3, 5, 6, 8, 10, 12 and 16 kW.
+- Off-grid: 3, 5, 6, 8, 10, 12 and 16 kW.
+
+Template behavior:
+- System type controls inverter inventory category: Hybrid Inverter vs Off-grid Inverter.
+- Off-grid templates require an inventory-linked battery selection; hybrid battery remains optional.
+- PV module count remains an editable initial estimate using ceil(nominal AC kW × 1,000 ÷ module wattage).
+- All component selections and quantities are linked to inventory and inserted as quotation lines.
+- Added Off-grid Inverter as an inventory category.
+
+Added a preliminary quotation compatibility screening panel:
+- Manual datasheet inputs for module Voc/Vmp/Isc/Imp and Voc temperature coefficient.
+- Cold-corrected string Voc check against inverter maximum DC voltage.
+- Estimated string Vmp check against entered MPPT window.
+- Arithmetic parallel-string Imp and Isc checks against entered inverter limits.
+- Optional battery nominal voltage and BMS / inverter discharge current fields, with warning when inverter discharge current exceeds entered BMS continuous discharge current.
+- The screening result is saved with the quotation and printed as preliminary status / findings.
+
+Limitations:
+- These checks are limited screening, not a complete inverter, module or battery compatibility engine. Battery voltage range is not automatically parsed; compare exact operating voltage, charge/discharge current, BMS communication and inverter approved battery list manually.
+- Multiple MPPTs, separate tracker allocations, bifacial current gain, temperature coefficients beyond Voc, DC/AC ratio, short-circuit current correction factors, protection coordination, conductor ampacity/voltage drop, grounding, roof structural suitability and Philippine code compliance require separate engineering review.
+- Panel quantity is a starting estimate only; do not infer string count or series/parallel arrangement from it.
+- Templates do not auto-size batteries, cables, breakers, fuses, SPDs or mounting parts.
+- Phase 5 regression testing is required for this new feature set before deployment.
+
+
+## Build 0.9.4 – Battery bank sizing and compatibility screening
+- Added load- and backup-duration-based battery bank sizing to all 14 Hybrid / Off-grid quotation templates.
+- Inputs include AC backup load, backup hours, usable DoD, inverter efficiency, reserve margin, battery module nominal voltage, Ah capacity and continuous BMS discharge rating.
+- Calculates estimated nominal battery energy, required Ah, parallel module count, bank capacity and estimated usable AC energy.
+- Checks entered battery nominal voltage against the inverter's entered supported voltage window and screens estimated load / inverter discharge current against combined BMS current.
+- When a battery inventory item is selected in the system template, the suggested module count updates its editable quantity.
+- Battery sizing result is saved with the quotation and included in the printable quotation.
+
+Limitations: This is a preliminary estimate assuming identical battery modules in parallel at the same nominal voltage. It does not design series stacks, confirm battery model parallel limits, parse manufacturer protocols, validate charge current, dynamic voltage sag, temperature derating, cable/protection design or full inverter-battery communications. Verify exact datasheets and manufacturer-approved configurations; qualified engineering review remains required.
+
+
+## Build 0.9.5 – Battery technical inventory records
+- Added optional battery chemistry, nominal voltage, Ah capacity, continuous BMS discharge and charge current, manufacturer-approved parallel-module limit, and optional operating-voltage bounds to inventory items.
+- Battery inventory list displays key technical fields when category is Battery.
+- Selecting a battery in the quotation template populates battery sizing inputs from its inventory record.
+- Battery sizing screens the calculated module count against the inventory-recorded maximum parallel count and displays the stored charge-current rating for installer verification.
+- Existing inventory records remain readable; missing battery fields are treated as unspecified.
+
+Limitations: Data is only as accurate as manually entered inventory specifications. Charge-current compatibility is displayed for manual comparison, not automatically approved. Confirm datasheets, firmware, BMS communications, operating voltage, temperature derating, parallel configuration, inverter settings and manufacturer limits. Do not assume compatibility from matching nominal voltage alone.
+
+
+## Build 0.9.6 – Inverter battery-interface profiles
+- Added inverter inventory fields for supported battery voltage minimum/maximum, maximum battery charge current, maximum battery discharge current and supported battery chemistry / BMS protocol reference text.
+- Selecting an inverter in a quotation template populates battery sizing voltage and current limits, plus the existing PV compatibility reference fields where applicable.
+- Battery sizing now screens the inverter maximum charge current against the selected battery bank's combined continuous BMS charge-current rating, in addition to existing discharge-current and voltage checks.
+- Supported battery chemistry / BMS protocols are displayed as manufacturer-reference text for manual confirmation; no protocol handshake or automatic brand approval is claimed.
+
+Limitations: These are manually entered profiles and preliminary arithmetic screens. They do not establish CAN/RS485 communications, firmware compatibility, approved battery lists, dynamic operating-voltage compatibility, charge-control behavior, or complete safety compliance. Confirm exact model/firmware manuals and settings before design or installation.
+
+
+## Build 0.9.7 – Reusable equipment profile library
+- Added a reusable manufacturer/model profile library within Inventory.
+- Users can save battery profiles with chemistry, nominal voltage, capacity, BMS charge/discharge current, parallel limit and optional voltage bounds.
+- Users can save inverter profiles with battery voltage range, charge/discharge current limits and BMS protocol reference text.
+- Saved profiles can be loaded into the inventory item form; supplier, purchase cost and stock remain item-specific.
+- Profiles are stored inside the existing settings record, avoiding a database schema migration and preserving compatibility with existing local records.
+
+Limitations: No manufacturer specifications are preloaded or represented as verified. Profiles are manually entered and may become outdated when model revisions or firmware change. Confirm the exact datasheet/manual revision before reuse; no automated BMS communication or full system approval is provided.
+
+
+## Build 0.9.8 – Profile-linked PV template selection
+- Added saved equipment profile suggestions to the quotation template for the selected Hybrid / Off-grid inverter topology and battery type.
+- A profile can locate and select its matching inventory item using manufacturer/brand plus exact model SKU or item name.
+- Profiles without a corresponding inventory item prompt the user to load the profile into Inventory and save an item with stock/cost details before quotation use.
+- Added preliminary cross-screening of the selected inverter and battery inventory records for nominal battery voltage range, single-module BMS charge/discharge current comparison, and protocol-manual verification reminder.
+- Suggestions update when the template type or selected inverter/battery changes.
+
+Limitations: The profile library is a reusable manual reference, not a live manufacturer catalogue. Matching uses exact brand and SKU or exact name. Current checks do not certify parallel-bank behavior, CAN/RS485 communication, firmware, operating voltage under load, or full electrical compatibility. Confirm manufacturer documentation and qualified engineering review.
+
+
+## Build 0.9.9 – Combined preliminary engineering validation report
+- Added a quotation-level report generator combining system template, selected inverter and battery, PV compatibility screening, battery sizing/BMS current screening, inverter-battery profile checks and BOM stock availability.
+- Report identifies missing screening steps and incomplete equipment data rather than treating them as passed.
+- Report status distinguishes REVIEW REQUIRED, INCOMPLETE – MORE DATA REQUIRED and PRELIMINARY SCREEN ONLY.
+- Report is stored with the quotation when saved and appears in the printable quotation/PDF.
+- Includes explicit limitations and engineering verification checklist.
+
+Limitations: This is a preliminary decision-support report, not a certified design, electrical permit, commissioning certificate or guarantee of compatibility. It cannot assess roof structure, shading, full MPPT allocation, short-circuit protection coordination, cable ampacity, grounding, grid interconnection, BMS communications, firmware, or all local code requirements. Qualified engineering review and manufacturer documentation remain mandatory.
+
+
+## Build 0.10.0 – Standalone customer-facing engineering report
+- Added a separate “Print standalone engineering report / Save as PDF” action after generating the integrated report.
+- Standalone report includes LiRod Solar Power branding, report ID and timestamp, customer/project details, system template and topology, selected inverter/battery, screening checks, PV/battery calculation snapshots, BOM stock snapshot, findings and limitations.
+- The report uses the same generated report snapshot that is stored with the quotation; it is separate from the quotation printout.
+- Report wording distinguishes preliminary screening from professional approval and includes reviewer sign-off space.
+
+Limitations: PDF output uses the browser's Print / Save as PDF function. The app does not digitally sign, certify, stamp or independently verify the report. Customer/project information and engineering inputs must be checked before issuing it.
+
+
+## Build 0.10.1 – Automatic PV string configuration designer
+- Added an automatic uniform-string series/parallel arrangement recommender to the quotation PV compatibility section.
+- Inputs reuse entered module/inverter datasheet values and add planned module quantity and MPPT count.
+- Screens minimum series length from entered MPPT minimum voltage, maximum series length from cold-corrected Voc with 2% headroom below entered inverter maximum DC voltage, and approximate STC Vmp against MPPT maximum voltage.
+- Screens per-MPPT parallel string count against entered operating-current and permitted PV Isc limits; distributes strings as evenly as possible across MPPTs.
+- Identifies unused modules where a uniform string arrangement cannot use the full planned array; does not recommend mixing unequal string lengths.
+- Stores the arrangement snapshot in the generated engineering report and includes it in the standalone PDF report.
+
+Limitations: Preliminary arithmetic only. MPPT maximum-voltage screening uses STC Vmp because Vmp temperature coefficient is not collected. It does not model independent tracker limits, per-MPPT short-circuit current ratings, bifacial gain, cable/protection sizing, DC/AC ratio, or all manufacturer rules. Confirm hot/cold operating voltages and all datasheet limits before installation.
+
+
+## Build 0.10.2 – Multi-MPPT independent current screening
+- Expanded the automatic PV string designer to evaluate each MPPT independently.
+- Added optional comma-separated operating-current and PV Isc limits for each tracker; blank fields reuse the shared limits for every MPPT.
+- The designer distributes uniform-length strings across MPPTs and checks each tracker's calculated Imp and Isc against its own entered limits.
+- Results show string count, calculated current, entered tracker limit and status for every MPPT.
+- Multi-MPPT tracker-by-tracker results are preserved in the engineering report snapshot and standalone PDF.
+
+Limitations: This remains a simplified uniform-string allocation tool. It does not model independent MPPT voltage windows, reverse-current or connector limits, different module orientations, shading, bifacial gain, string fuse sizing, DC cable design, inverter internal topology, or all manufacturer restrictions. Confirm whether each datasheet current rating is per tracker or shared across tracker groups before entering limits.
+
+
+## Build 0.10.3 – PV module and inverter datasheet library
+- Expanded inventory records with PV module electrical datasheet fields: STC Voc, Vmp, Isc, Imp, Voc temperature coefficient, Vmp temperature coefficient and maximum series fuse rating.
+- Added inverter PV input fields: maximum DC voltage, MPPT voltage window, tracker count, per-MPPT operating-current and short-circuit-current limits, plus optional total PV current.
+- Selecting a PV module in a quotation loads its stored electrical values into the string designer.
+- Selecting an inverter loads its stored DC/MPPT limits and tracker count into the designer, including initial per-tracker current-limit entries.
+- Inventory list displays a short PV datasheet summary for modules and inverters.
+- Existing records remain valid; newly added fields are optional and user-entered.
+
+Limitations: This is a user-maintained datasheet library, not a pre-populated or independently verified manufacturer database. Verify model suffix, regional variant, datasheet revision, current ratings per tracker versus shared limits, bifacial current gain, temperature conditions and all manufacturer requirements before design use.
+
+
+## Build 0.10.4 – Equipment datasheet library import/export
+- Added an offline JSON export for PV module, hybrid/off-grid inverter and battery datasheet records plus reusable battery/inverter profiles.
+- Export intentionally excludes inventory stock, supplier, purchase cost, customer, project and quotation information.
+- Added JSON import with file format/version validation, record limits, category validation and duplicate detection by category, manufacturer and SKU/model/name.
+- Duplicate and invalid records are skipped rather than overwriting existing equipment.
+- Imported equipment records are created with zero stock and ₱0 cost, with no supplier assignment; users must enter actual procurement information separately.
+- Imported values are user-provided and must be checked against current manufacturer datasheets before use.
+
+Limitations: This feature transfers technical data only. It does not verify manufacturer authenticity, model revision, regional variant, datasheet URLs or correctness of imported values. Keep a separate full business backup for customers, projects, quotations and stock data.
+
+
+## Build 0.10.5 – Equipment datasheet completeness checks
+- Added an on-demand datasheet validation action for PV modules, hybrid/off-grid inverters and batteries.
+- Checks required-field completeness, selected electrical relationships and suspicious values; stores a dated validation snapshot on the inventory item.
+- Inventory shows validation status and an expandable findings report.
+- Status is explicitly a local completeness/plausibility check, not manufacturer verification or engineering approval.
+- Checks use user-entered specifications; confirm exact model, regional variant, units and current manufacturer datasheet before design use.
+
+
+## Build 0.10.6 – Safer datasheet imports and PV module profiles
+- Added reusable PV module profiles alongside existing battery and inverter profiles.
+- PV module profiles capture Voc, Vmp, Isc, Imp, temperature coefficients and maximum series fuse rating.
+- Profile loading now supports PV module fields in the inventory form.
+- Hardened JSON import with per-category field allowlists, plain-object checks, bounded text lengths, numeric bounds, profile type/category validation and URL filtering.
+- Imported records continue to start with zero stock and zero purchase cost; supplier and commercial details are excluded.
+- Imported values remain user-provided and require exact-model manufacturer datasheet verification.
+
+## Build 0.10.7 – Equipment datasheet comparison
+- Added an offline comparison panel in Inventory for two saved PV modules, batteries or inverters of the same category.
+- Displays available stored technical specifications side by side and flags missing or different entered values.
+- Comparison is informational only; it does not score equipment, verify manufacturer data or certify system compatibility.
+- Updated the service worker cache version.
+
+## Build 0.10.8 – Preliminary PV equipment compatibility matrix
+- Added offline cross-check for a selected PV module, hybrid/off-grid inverter and optional battery.
+- User enters modules per string, parallel strings per MPPT and minimum design temperature.
+- Screens cold-corrected string Voc, STC string Vmp against entered MPPT window, per-MPPT Imp/Isc and battery nominal voltage/current against entered inverter and BMS limits.
+- Report is explicitly preliminary and incomplete where data is missing. It does not perform full string allocation, multi-MPPT topology, battery-bank sizing, BMS protocol validation, protection/cable design or code compliance.
+
+## Build 0.10.9 – Quotation-linked equipment compatibility screen
+- Added a quotation action to check the selected PV module, inverter and optional battery directly from the system BOM template inventory selections.
+- Uses entered string series/parallel and minimum design temperature values from the existing quotation electrical screening fields.
+- Screens selected module/inverter DC voltage, MPPT window, per-MPPT current and optional battery voltage/current fields.
+- Saves the inventory-linked screening snapshot with the quotation and includes a concise summary in the printable quotation.
+- Results remain preliminary; no full MPPT allocation, battery bank parallel design, communications validation, protection/cable calculations or code compliance are performed.
+
+## Build 0.10.10 – Standalone equipment compatibility report
+- Added a separate printable equipment compatibility report from the current quotation after running the inventory-linked matrix.
+- Saved quotations with a compatibility snapshot now show a dedicated Compatibility PDF action in quotation history.
+- Report includes customer/project and quotation references, selected equipment, entered string assumptions, check results, findings, limitations and professional review sign-off space.
+- Output uses browser Print / Save as PDF; no digital signature or engineering certification is applied.
+- Saved report is a snapshot and does not change when inventory records are later edited.
+
+
+## Build 0.10.11 – Quotation revision history
+- New quotations begin at Revision 1 and retain an initial snapshot.
+- Existing quotations can be loaded into the quotation editor using **Revise**.
+- Saving a revision appends a dated snapshot with a revision number and revision notes; prior snapshots are retained.
+- Revision history is visible in Saved Quotation History, and printed quotations show the current revision and notes.
+- Revision editing preserves the quotation reference number and does not reserve or deduct inventory.
+- Engineering and compatibility reports are retained as snapshots with the quotation. If equipment or inventory data changes later, previously saved reports remain historical snapshots.
+- Legacy quotations without stored revision snapshots are identified as legacy; their pre-update versions cannot be reconstructed automatically.
+- Offline/local storage only. No cloud synchronization, multi-user revision locking, or deployment authorization is included.
+
+
+## Build 0.10.12 – Customer payment tracking
+- Added a dedicated Customer Payments module with payment entries linked to saved quotations, customers and projects.
+- Supports cash, bank transfer, GCash, Maya, cheque and other payment methods, payment dates, transaction references and notes.
+- Tracks deposits and partial payments; prevents a payment entry from exceeding the currently outstanding quotation balance.
+- Shows total recorded collections, outstanding quotation balances, unpaid quotation count, and payment history.
+- Provides a printable payment receipt with the payment reference and current quotation balance.
+- Payment records are stored locally in IndexedDB with localStorage fallback. Database schema upgraded to version 7; existing data stores are retained.
+- Project 360° now includes recorded project payments.
+- Payment entries represent amounts actually received as entered by the user. The module is not a bank/e-wallet integration, tax ledger, invoice system, or audited accounting system. Reconcile entries against actual cash/bank/e-wallet records.
+- When a quotation is revised, historical payments remain linked to its quotation ID; the displayed outstanding balance is recalculated against the current quotation total. Review any credit/overpayment indication after a revision.
+- Offline/local operation only; no cloud sync, automatic reminders, or payment gateway.
+
+
+## Build 0.10.13 – Business financial dashboard
+- Added a dashboard for current saved quotation value, recorded customer collections, outstanding balances, recorded actual costs, unallocated overhead and an indicative quotation-value-less-costs figure.
+- Added manual expense entries with date, category, optional project, payee, description, amount, reference and notes.
+- Added project-level financial summaries and expense history with deletion control.
+- Project 360° now includes recorded project expense totals.
+- Expenses are stored locally in a new IndexedDB object store; database schema upgraded to version 8. Existing records are retained.
+- The dashboard uses current quotation revision totals and recorded payments. It does not generate invoices, recognize revenue under accounting rules, calculate taxes, track supplier accounts payable, or include costs that have not been entered.
+- The “quoted value less recorded costs” metric is indicative only, not audited gross/net profit. Reconcile all entries with source receipts, invoices and bank/e-wallet statements.
+- Offline/local operation only; no cloud sync or accounting-system integration.
+
+
+## Build 0.10.14 – Supplier accounts payable
+- Added a Supplier Payables module.
+- Marking a purchase order as physically received still updates stock and now creates one linked supplier bill from the received quantity and PO unit cost.
+- Supplier bills can be verified/adjusted against the actual supplier invoice: invoice reference, bill date, due date and verified total.
+- Supports supplier payments by cash, bank transfer, GCash, Maya, cheque or other method, with payment date, transaction reference and notes.
+- Tracks partial payments, paid bills and outstanding balances; prevents recording payments above the current bill balance.
+- Business Financial Dashboard now includes supplier payables and amounts paid to suppliers.
+- Added supplierBills and supplierPayments local data stores; IndexedDB schema upgraded to version 9. Existing data stores and records are retained.
+- Purchase order commitments are not treated as payable bills until the order is marked received. Receiving stock is a manual confirmation.
+- Generated bill amount initially uses PO quantity × unit cost; verify and update it against the supplier's actual invoice, including any applicable freight, taxes, discounts or adjustments.
+- This is a local accounts-payable register, not an accounting/tax ledger or supplier payment integration. Reconcile every entry against actual invoices and payment records.
+
+
+## Build 0.10.15 – Payroll and labor-cost tracking
+- Added employee/technician payroll and labor-cost records linked to existing employee and project records.
+- Records work period, labor cost amount, paid/unpaid status, payment date/method and notes/reference details.
+- Supports marking entries paid or unpaid and deleting an erroneous entry.
+- Business Financial Dashboard now includes payroll labor costs in recorded costs and project cost summaries, and displays unpaid payroll.
+- Added payrollEntries local data store; IndexedDB schema upgraded to version 10. Existing records are retained.
+- This is a manual labor-cost register, not a payroll processor. It does not calculate work hours, overtime, minimum wage compliance, withholding tax, SSS, PhilHealth, Pag-IBIG, 13th-month pay or other statutory benefits/contributions. Confirm payroll amounts and obligations against applicable Philippine requirements and professional payroll/accounting advice.
+- Entries are local/offline only; no bank disbursement, automatic payslips, cloud sync or employee self-service.
+
+
+## Build 0.10.16 – Attendance and daily time records
+- Added daily attendance records linked to existing employees/technicians and optional projects.
+- Records work date, time-in, time-out, break minutes and work notes; calculates elapsed hours, including overnight shifts.
+- Added optional hourly labor rate to employee records; attendance preview estimates labor cost from calculated hours × employee hourly rate.
+- Each attendance record can create one linked unpaid payroll estimate. The payroll record retains source attendance ID, hours and hourly rate; user must review and approve before payment.
+- Attendance records linked to payroll cannot be deleted until the related payroll entry is corrected or removed.
+- Added attendanceRecords local data store; IndexedDB schema upgraded to version 11. Existing data stores are retained.
+- Attendance and payroll estimates are manual records, not a time clock or payroll processor. No GPS, geofencing, biometric verification, overtime/holiday rules, statutory deductions, or automatic payroll disbursement.
+- Use accurate approved timesheets and applicable Philippine employment/payroll rules. Hourly rates are editable reference inputs, not legal wage determinations.
+
+
+## Build 0.10.17 – Customer invoice register
+- Added invoice creation from saved quotations, with auto-generated or editable invoice number, invoice date, due date, payment terms and notes.
+- Added printable invoice document with a saved quotation-line snapshot, invoice total and indicative balance based on payments recorded against the linked quotation. Later quotation revisions do not alter the invoice line snapshot.
+- Added invoice register summary, print action and void status.
+- Added invoices IndexedDB store; database schema upgraded to version 12. Existing stores are retained.
+- Customer Payments and printable payment receipts remain the source for actual collections; invoice issuance does not record or imply payment.
+- Invoice register supports operational document tracking only. Verify business registration, tax/VAT treatment, required invoice particulars and applicable BIR-compliant invoicing requirements before official use. It does not generate BIR-authorized e-invoices or certify tax compliance.
+
+
+## Build 0.10.18 – Sales pipeline and customer invoices
+- Added customer sales stages: Lead, Contacted, Site Survey, Quotation Sent, Negotiation, Won and Lost.
+- Added editable opportunity value and next follow-up date to customer records.
+- Added Sales Pipeline dashboard with active opportunity value, won value, stage breakdown, due/overdue and upcoming follow-ups.
+- Added Customer Invoices module: create invoice from a saved quotation, custom or auto-generated invoice number, invoice/due dates, payment terms and notes.
+- Each invoice retains a snapshot of quotation line items and total so later quote edits do not rewrite the invoice contents.
+- Added printable invoice document and invoice register with void status.
+- Added invoices IndexedDB store; database schema upgraded to version 12. Existing data stores retained.
+- Payments are still recorded separately in Customer Payments. Invoice balances are indicative and linked to quotation-level payment history; reconcile against actual receipts.
+- Operational invoice document only; confirm current BIR requirements, registration, VAT/tax treatment and mandatory particulars with an accountant or the BIR before official tax use. No BIR certification/e-invoicing integration.
+- Sales opportunity values and follow-up dates are manual business tracking fields, not forecasts or automated notifications.
+
+
+## Build 0.10.19 – Reminder center and quotation expiration
+- Added Reminder Center for overdue/due customer follow-ups, upcoming follow-ups within seven days, expired quotations and quotations expiring within seven days.
+- Quotation expiry is calculated from quotation date plus its validity-days field; saved quotation history now displays expiry date and current state.
+- Added optional browser notification permission. When permission is granted, the app can show due/expired reminders when the user opens/checks the Reminder Center while the app is active.
+- Notification display is best-effort and does not schedule background tasks or guarantee delivery, especially on iOS when the app is closed. In-app reminders remain available.
+- No new data store; existing IndexedDB schema version 12 is retained.
+
+
+## Build 0.10.20 – Installation schedule calendar
+- Added an installation schedule calendar/list to the Installation Operations module, sorted by scheduled start date.
+- Each work order can update scheduled start/completion dates, status and assigned technicians from the calendar.
+- Added date-range overlap screening for technicians assigned to multiple work orders; conflicts are flagged for manual review and users may choose to proceed.
+- Completed and cancelled work orders are excluded from conflict warnings.
+- Uses existing workOrders records; no IndexedDB schema change.
+- Calendar is an in-app schedule view, not a calendar-service integration or background reminder system. Date conflicts are simple date-range checks and do not account for shift hours, travel time, leave or technician skill qualifications.
+
+
+## Build 0.10.21 – Installation milestones and task progress
+- Added an eight-step default installation milestone checklist to each work order.
+- Milestones cover site survey, roof inspection, materials staging, mounting, modules, inverter/battery, wiring/protection and commissioning/handover.
+- Managers/technicians can mark tasks complete and save milestone progress per work order.
+- Added per-work-order completion percentage and overall average milestone completion summary.
+- Existing work orders without milestones receive the default checklist when viewed; no IndexedDB schema change.
+- Milestone completion is a manual project-tracking indicator, not independent verification of installation quality, safety or electrical compliance. Commissioning and acceptance still require actual documented checks.
+
+
+## Build 0.10.22 – Project Budget vs Actual Cost Control
+- Added a per-project cost control panel to the Business Financial Dashboard.
+- Compares current saved quotation value with project-linked expense and payroll entries.
+- Breaks recorded costs into equipment, transportation, labor expense entries, payroll labor and other expenses.
+- Shows recorded actual cost, remaining budget or overrun, quote utilization percentage and entry count.
+- No new IndexedDB store or schema migration; uses existing projects, quotes, expenses and payrollEntries records.
+- Cost control is only as complete as manually entered records. Supplier bills and stock allocations are not automatically added to actual project costs to avoid silently double-counting. Do not enter the same labor cost both as an expense and payroll.
+
+
+## Build 0.10.23 – Project Profitability Reports
+- Added project-level profitability calculation using current saved quotation value less project-linked expenses and payroll.
+- Shows recorded customer collections, outstanding collection against quotation, cost category breakdown, estimated gross profit and indicative gross margin.
+- Added printable project profitability report with expense and payroll detail; browser print dialog can save as PDF.
+- Added aggregate totals for project quote value, recorded project costs, estimated gross profit and customer collections.
+- Uses existing IndexedDB records; no schema migration.
+- Estimates exclude unallocated overhead, supplier bills and inventory allocations unless separately recorded as project expenses. Avoid double-counting labor. This is not audited accounting, recognized revenue or tax reporting.
+
+
+## Build 0.10.24 – Monthly Income & Expense Reports
+- Added month selector and monthly financial summary.
+- Summarizes customer collections by payment date, dated expense records, paid payroll and unpaid payroll due in the selected month.
+- Shows separately recorded supplier payments with an explicit warning; they are excluded from the net movement calculation because they may duplicate equipment expenses already entered.
+- Added a rolling 12-month trend comparison of customer collections against recorded expenses plus paid payroll.
+- Uses existing payments, expenses, payrollEntries and supplierPayments records; no schema migration.
+- This is an operational cash-movement report, not formal accounting or tax reporting. Results depend on accurate entry dates and may omit unrecorded transactions.
+
+
+## Build 0.10.25 – Downloadable document formats
+- Added offline document export controls to generated printable engineering reports, equipment compatibility reports, project profitability reports, customer quotations, customer invoices and payment receipts.
+- Each document can be downloaded as PDF, Microsoft Excel-compatible XLSX and Microsoft Word-compatible DOCX, or printed.
+- Exports are generated locally in the browser; no cloud upload or internet library dependency is required.
+- PDF export is a text-based document rendition; Excel and Word exports preserve document text and tabular row content in editable formats. Complex original page styling/layout may not be identical in exported Office files.
+- No IndexedDB schema change. Existing business records and app modules retained.
+
+
+## Build 0.10.26 – Central Document Manager
+- Added a Document Manager module with local searchable document archive.
+- Printable quotations, invoices, payment receipts, engineering reports, equipment compatibility reports and project profitability reports are saved as document snapshots when opened for printing/preview.
+- Saved documents can be previewed and downloaded again as PDF, XLSX and DOCX from the document toolbar.
+- Supports filtering by document type and deleting one or all document snapshots without deleting the underlying business records.
+- Stores snapshots in the existing settings record; no IndexedDB schema migration.
+- Document archive is device-local and included in app data backups. Keep regular backups; this does not automatically sync across devices.
+- Retains the 100 most recently generated document snapshots to limit local storage use.
+
+## Build 0.10.27 – Document governance
+- Unique sequential document numbers: DOC-YYYYMM-0001.
+- Categories and editable statuses: Draft, Issued, Final, Archived, Void.
+- Revision numbering for repeated snapshots with matching title/category; prior snapshots retained.
+- Number counters and metadata are device-local and included in app data backups.
+- Revision grouping is title/category based, not a legally controlled signature or audit system.
+
+## Build 0.10.28 – Document-to-record linking
+- Saved quotation, invoice, payment receipt, equipment compatibility and project profitability snapshots retain source record IDs.
+- Where available, snapshots also retain customer and project names for clear archive display.
+- Document Manager displays linked customer/project context and offers an Open linked record action.
+- Older snapshots and standalone engineering reports without a source ID remain unlinked; regenerate from a saved source record to create a linked snapshot.
+- Linked-record action opens the appropriate business module; users locate the specific record in that module's list.
+
+## Build 0.10.29 – Customer document history
+- Each customer profile now has a Document History panel.
+- Shows saved quotation, invoice, payment receipt, engineering/compatibility and project report snapshots associated with that customer.
+- Uses explicit customer IDs first, then related quotation IDs, with normalized customer-name matching as a fallback.
+- Shows document number, category, revision, status and saved date; snapshots can be previewed/downloaded from the customer profile.
+- Existing documents without reliable customer/source metadata may not appear. Regenerate from the customer's saved business record to create a linked snapshot.
+- Uses existing customer and generated-document records; no IndexedDB schema change.
+
+## Build 0.10.30 – Project document history
+- Project 360° now includes a Project Document History panel for the selected project.
+- Lists linked quotations, invoices, receipts, engineering/compatibility reports and project profitability snapshots.
+- Uses project ID and related quotation/invoice/payment IDs to identify relevant snapshots.
+- Displays document number, category, revision, status and creation date with preview/download action.
+- Existing snapshots without reliable project or source links may not appear. Regenerate from a linked business record to associate a new snapshot.
+- Uses existing project and generated-document records; no IndexedDB schema change.
+
+## Build 0.10.31 – Project activity timeline
+- Project 360° includes a consolidated chronological activity timeline.
+- Aggregates linked sales, payments, expenses, payroll, supplier bills/payments, procurement, stock movements, engineering, work orders, installation updates, commissioning, handovers, monitoring, warranty, maintenance, service requests and saved project documents.
+- Includes category filtering and event descriptions/status where available.
+- Events without a usable date or reliable project ID are omitted; the timeline is operational history, not an immutable audit log.
+- Uses existing data records; no IndexedDB schema change.
+
+## Build 0.10.32 – Project Reports Center
+- Project 360° includes a Project Reports Center for the selected project.
+- Generates printable Project Summary, Financial Summary, Installation & Commissioning, and Document Register reports.
+- Generated reports are saved in the existing Document Manager and Project Document History with project/customer linkage.
+- Financial reports use project-linked records currently available in the app; supplier bills, unallocated overhead and inventory allocations may be excluded unless recorded as project costs.
+- Reports are operational summaries, not audited accounting, tax documents, engineering certification or safety sign-off.
+- No IndexedDB schema migration; service worker cache v51.
+
+## Build 0.10.33 – Customer Progress Update
+- Project 360° includes a customer-facing progress update generator.
+- User can choose whether to include site address, installation milestones, planned work-order dates, commissioning/handover status, and customer document titles.
+- Excludes internal financials, supplier details, employee/staff notes, internal expenses and private service records.
+- Opens a printable preview with PDF, Excel, Word and print export options; saves a project/customer-linked snapshot to Document Manager.
+- This is an offline document workflow, not a hosted customer portal, live link, or authenticated customer login.
+- No IndexedDB schema migration; service worker cache v52.
+
+## Build 0.10.34 – Official LiRod SolarPro branding
+- Adopted the user-provided LiRod SolarPro PV Installation Services logo as the official business and app brand.
+- Updated the app dashboard header to display the full logo.
+- Replaced PWA home-screen icons (192px and 512px) with branded icon artwork.
+- Added the logo asset to the service worker offline cache.
+- All documents opened through the central printable-document workflow now receive the branded logo header before preview/export and before their saved snapshot is recorded. This covers quotations, invoices, receipts, engineering and compatibility reports, project reports, and customer updates.
+- Logo is embedded in each printable document as a data URI so it remains visible in a standalone preview/print window.
+- No IndexedDB schema migration; service worker cache v53.
