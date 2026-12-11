@@ -1,4 +1,4 @@
-const CACHE="lirod-solarpro-v53";
+const CACHE="lirod-solarpro-v54";
 const ASSETS=["./","./index.html","./manifest.webmanifest","./assets/lirod-solarpro-logo.jpg","./icons/icon-192.png","./icons/icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));

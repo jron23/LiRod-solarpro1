@@ -564,3 +564,15 @@ Limitations: This feature transfers technical data only. It does not verify manu
 - All documents opened through the central printable-document workflow now receive the branded logo header before preview/export and before their saved snapshot is recorded. This covers quotations, invoices, receipts, engineering and compatibility reports, project reports, and customer updates.
 - Logo is embedded in each printable document as a data URI so it remains visible in a standalone preview/print window.
 - No IndexedDB schema migration; service worker cache v53.
+
+## Build 0.10.35 – Appliance & Load Profile Builder / Bill-Based PV Sizing
+- Added an Appliance & Load Profile Builder module.
+- Enter customer monthly bill amount, customizable electricity cost in PHP/kWh, billing days, and optional actual monthly kWh from the utility bill.
+- When actual kWh is entered it is used; otherwise estimated monthly kWh is calculated as bill amount divided by entered PHP/kWh.
+- Add appliance rows with name, quantity, rated watts, hours/day and days/month; calculates scheduled appliance kWh/month and diversified peak load estimate.
+- Preliminary PV sizing uses monthly energy, billing days, peak sun hours, performance ratio and target energy offset; estimates required kWp, panel count, rounded array size and monthly generation.
+- Optional backup autonomy gives an illustrative battery energy screen, not a battery selection.
+- Save/load/delete up to 100 customer load profiles in existing local settings; profiles are included in existing app data backup/export.
+- Generates a printable customer load and PV sizing report through the branded document workflow.
+- Important: energy-only tariff approximation. Does not model tiered utility tariffs, fixed charges, taxes, net-metering/export credit, demand charges or time-of-use rates. Preliminary sizing only; professional electrical and site validation required.
+- No IndexedDB schema migration; service worker cache v54.

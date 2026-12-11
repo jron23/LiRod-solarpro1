@@ -45,7 +45,7 @@ h1{font-size:22px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin-b
 </header>
 <main>
 <section id="home">
- <div class="sectionhead"><h3>Main tools</h3><span class="pill">17 modules</span></div>
+ <div class="sectionhead"><h3>Main tools</h3><span class="pill">18 modules</span></div>
  <div class="grid" id="moduleGrid"></div>
  <div class="card" style="margin-top:14px"><h3>Quick note</h3><p class="note">Your calculations and saved project records are stored on this device. Export important records regularly. Live solar data, supplier updates and cloud sync require internet access.</p></div>
 </section>
@@ -246,6 +246,7 @@ function writePrintableDocument(w,html,filename,saveRecord=true,metadata={}){
 const modules=[
 ["solar","☀","Solar Production Calculator","Estimate PV energy output."],
 ["pv","▥","PV System Sizing","Panel quantity and array capacity."],
+["loadprofile","⚡","Appliance & Load Profile Builder","Build customer appliance loads and size PV from electricity bills."],
 ["battery","▣","Battery Sizing","Battery energy and backup estimate."],
 ["inverter","ϟ","Inverter Sizing","Load and inverter capacity estimate."],
 ["roof","⌂","Roof & Panel Layout","Estimate panel fit on a roof."],
@@ -330,6 +331,7 @@ function openModule(id){
  if(id==="documents")b=`<div class="card"><h3>Saved Business Documents</h3><p class="note">Documents are stored locally on this device. Each saved snapshot receives a unique DOC number, category, status and revision number. Update category/status here; previous snapshots remain available. Keep regular app backups to protect local records.</p><p id="documentManagerCount" class="note"></p><label>Search documents</label><input id="documentSearch" placeholder="Search title or document type" oninput="renderDocumentManager()"><label>Category</label><select id="documentTypeFilter" onchange="renderDocumentManager()"><option value="">All categories</option><option>Quotation</option><option>Invoice</option><option>Receipt</option><option>Engineering</option><option>Compatibility</option><option>Profitability</option><option>Installation</option><option>General</option></select><label>Status</label><select id="documentStatusFilter" onchange="renderDocumentManager()"><option value="">All statuses</option><option>Draft</option><option>Issued</option><option>Final</option><option>Archived</option><option>Void</option></select><div class="actions"><button class="secondary" onclick="clearSavedDocuments()">Delete all saved snapshots</button></div><div id="documentManagerList"></div></div>`;
  if(id==="solar")b=`<div class="card"><h3>Daily PV production estimate</h3>${field("kwp","PV array capacity (kWp)","e.g. 6")}${field("psh","Peak sun hours (hours/day)","e.g. 4.5")}${field("pr","Performance ratio (%)","e.g. 80")}<button onclick="calcSolar()">Calculate production</button>${result("out")}<p class="note">Estimate only. Actual yield depends on location, weather, shading, orientation and system losses.</p></div>`;
  if(id==="pv")b=`<div class="card"><h3>PV array sizing</h3>${field("target","Target array size (kWp)","e.g. 6")}${field("watt","Panel rating (W)","e.g. 620")}<button onclick="calcPV()">Calculate panels</button>${result("out")}</div>`;
+ if(id==="loadprofile")b=renderLoadProfileModule();
  if(id==="battery")b=`<div class="card"><h3>Battery sizing estimate</h3>${field("load","Average load (W)","e.g. 800")}${field("hours","Backup duration (hours)","e.g. 8")}${field("voltage","Battery nominal voltage (V)","51.2")}${field("dod","Usable depth of discharge (%)","80")}${field("eff","Inverter efficiency (%)","92")}<button onclick="calcBattery()">Calculate battery</button>${result("out")}<p class="note">Final selection must respect battery BMS current, charge/discharge limits and manufacturer requirements.</p></div>`;
  if(id==="inverter")b=`<div class="card"><h3>Inverter capacity estimate</h3>${field("running","Simultaneous running load (W)","e.g. 3500")}${field("surge","Additional surge allowance (%)","e.g. 25")}<button onclick="calcInv()">Estimate inverter size</button>${result("out")}<p class="note">Also verify motor starting surge, power factor, phase, ambient derating and inverter overload curves.</p></div>`;
  if(id==="roof")b=`<div class="card"><h3>Roof panel fit estimate</h3>${field("rl","Usable roof length (m)","e.g. 12")}${field("rw","Usable roof width (m)","e.g. 5")}${field("pl","Panel long dimension (m)","e.g. 2.4")}${field("pw","Panel short dimension (m)","e.g. 1.13")}<button onclick="calcRoof()">Estimate panel count</button>${result("out")}<p class="note">Preliminary rectangular fit only. Deduct setbacks, access paths, obstructions and structural limitations.</p></div>`;
@@ -630,6 +632,124 @@ function clearSavedDocuments(){
 function val(id){let x=parseFloat($(id).value);return Number.isFinite(x)?x:NaN}
 function showResult(html){$("out").innerHTML=html;$("out").classList.remove("hidden")}
 function money(x){return "₱"+x.toLocaleString("en-PH",{maximumFractionDigits:2})}
+function loadProfileRowsHtml(rows){
+ const items=Array.isArray(rows)&&rows.length?rows:[{name:"",qty:1,watts:"",hours:0,days:30}];
+ return items.map((x,i)=>`<tr data-load-row="${i}">
+ <td><input class="lp-name" aria-label="Appliance name" value="${esc(x.name||"")}" placeholder="e.g. Refrigerator" style="min-width:130px"></td>
+ <td><input class="lp-qty" type="number" min="1" step="1" value="${Number(x.qty||1)}" style="width:65px"></td>
+ <td><input class="lp-watts" type="number" min="0" step="any" value="${x.watts??""}" placeholder="W" style="width:80px"></td>
+ <td><input class="lp-hours" type="number" min="0" max="24" step="0.1" value="${x.hours??0}" style="width:75px"></td>
+ <td><input class="lp-days" type="number" min="0" max="31" step="1" value="${x.days??30}" style="width:70px"></td>
+ <td><button type="button" class="secondary" onclick="this.closest('tr').remove()">Remove</button></td></tr>`).join("");
+}
+function renderLoadProfileModule(){
+ const profiles=data.settings?.applianceLoadProfiles||[];
+ return `<div class="card"><h3>Customer electricity bill</h3>
+ <label>Customer / profile name</label><input id="lp-customer" placeholder="Customer name or project">
+ <div class="grid2">
+ <div><label>Monthly electric bill (₱)</label><input id="lp-bill" type="number" min="0" step="0.01" placeholder="e.g. 8500"></div>
+ <div><label>Electricity cost (₱/kWh)</label><input id="lp-rate" type="number" min="0.01" step="0.01" value="12.00"></div>
+ <div><label>Billing period (days)</label><input id="lp-billing-days" type="number" min="1" max="62" step="1" value="30"></div>
+ <div><label>Actual monthly consumption (kWh, optional)</label><input id="lp-actual-kwh" type="number" min="0" step="0.01" placeholder="Enter kWh from bill if shown"></div>
+ </div>
+ <p class="note">If actual kWh is entered, it is used for bill-based sizing. Otherwise, estimated kWh = bill amount ÷ your entered ₱/kWh rate. This is an energy-only estimate; fixed charges, taxes, adjustments and tiered tariffs can affect the actual bill.</p></div>
+ <div class="card"><h3>Appliance and load profile builder</h3><p class="note">Enter appliance quantity, rated watts, average hours used per day and days used per month. Use actual nameplate/rated input where possible. For variable-speed appliances, average measured consumption is more accurate than maximum nameplate watts.</p>
+ <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Appliance</th><th>Qty</th><th>Watts</th><th>Hours/day</th><th>Days/month</th><th></th></tr></thead><tbody id="lp-rows">${loadProfileRowsHtml([])}</tbody></table></div>
+ <div class="actions"><button type="button" class="secondary" onclick="addLoadProfileRow()">+ Add appliance</button><button type="button" onclick="calculateLoadProfile()">Calculate load & system size</button></div>
+ </div>
+ <div class="card"><h3>PV sizing assumptions</h3><div class="grid2">
+ <div><label>Peak sun hours (hours/day)</label><input id="lp-psh" type="number" min="0.1" step="0.1" value="4.5"></div>
+ <div><label>System performance ratio (%)</label><input id="lp-pr" type="number" min="1" max="100" step="1" value="80"></div>
+ <div><label>PV module rating (W)</label><input id="lp-panel-w" type="number" min="1" step="1" value="620"></div>
+ <div><label>Target energy offset (%)</label><input id="lp-offset" type="number" min="1" max="150" step="1" value="100"></div>
+ <div><label>Simultaneous load factor (%)</label><input id="lp-simultaneous" type="number" min="1" max="100" step="1" value="70"></div>
+ <div><label>Optional backup autonomy (hours)</label><input id="lp-backup" type="number" min="0" step="0.5" value="0"></div>
+ </div><p class="note">The simultaneous load factor estimates diversified peak demand only. The optional backup estimate uses average daily energy; it is not a battery selection or motor-starting analysis.</p></div>
+ <div id="lp-output" class="result hidden"></div>
+ <div class="card"><h3>Saved customer load profiles</h3><p class="note">Profiles are stored locally on this device and included in app data backups.</p><select id="lp-saved"><option value="">Select saved profile</option>${profiles.map(p=>`<option value="${esc(p.id)}">${esc(p.name||"Unnamed profile")} · ${new Date(p.savedAt||Date.now()).toLocaleDateString()}</option>`).join("")}</select><div class="actions"><button class="secondary" onclick="saveLoadProfile()">Save current profile</button><button class="secondary" onclick="loadSavedLoadProfile()">Load selected</button><button class="secondary" onclick="deleteSavedLoadProfile()">Delete selected</button></div></div>`;
+}
+function addLoadProfileRow(){
+ const body=$("lp-rows");if(!body)return;
+ const tr=document.createElement("tr");tr.innerHTML=`<td><input class="lp-name" aria-label="Appliance name" placeholder="e.g. Air conditioner" style="min-width:130px"></td><td><input class="lp-qty" type="number" min="1" step="1" value="1" style="width:65px"></td><td><input class="lp-watts" type="number" min="0" step="any" placeholder="W" style="width:80px"></td><td><input class="lp-hours" type="number" min="0" max="24" step="0.1" value="0" style="width:75px"></td><td><input class="lp-days" type="number" min="0" max="31" step="1" value="30" style="width:70px"></td><td><button type="button" class="secondary" onclick="this.closest('tr').remove()">Remove</button></td>`;
+ body.appendChild(tr);
+}
+function collectLoadProfile(){
+ const n=id=>Number($(id)?.value||0);
+ const appliances=[...document.querySelectorAll("#lp-rows tr")].map(tr=>({
+  name:tr.querySelector(".lp-name")?.value.trim()||"Unnamed appliance",
+  qty:Number(tr.querySelector(".lp-qty")?.value||0),
+  watts:Number(tr.querySelector(".lp-watts")?.value||0),
+  hours:Number(tr.querySelector(".lp-hours")?.value||0),
+  days:Number(tr.querySelector(".lp-days")?.value||0)
+ }));
+ return {name:$("lp-customer")?.value.trim()||"Customer load profile",bill:n("lp-bill"),rate:n("lp-rate"),billingDays:n("lp-billing-days"),actualKwh:n("lp-actual-kwh"),psh:n("lp-psh"),pr:n("lp-pr"),panelW:n("lp-panel-w"),offset:n("lp-offset"),simultaneous:n("lp-simultaneous"),backup:n("lp-backup"),appliances};
+}
+function calculateLoadProfile(){
+ const p=collectLoadProfile(),out=$("lp-output");
+ if(!p.rate||p.rate<=0||p.billingDays<=0||p.psh<=0||p.pr<=0||p.pr>100||p.panelW<=0||p.offset<=0||p.simultaneous<=0||p.simultaneous>100||p.backup<0){alert("Check the bill rate, billing days and PV sizing assumptions.");return}
+ if(p.bill<0||p.actualKwh<0){alert("Bill amount and kWh cannot be negative.");return}
+ if(p.appliances.some(a=>a.qty<1||a.watts<0||a.hours<0||a.hours>24||a.days<0||a.days>31)){alert("Check appliance quantity, watts, hours/day (0–24) and days/month (0–31).");return}
+ const applianceKwh=p.appliances.reduce((sum,a)=>sum+(a.qty*a.watts*a.hours*a.days/1000),0);
+ const billKwh=p.actualKwh>0?p.actualKwh:(p.bill>0?p.bill/p.rate:0);
+ if(!billKwh&&!applianceKwh){alert("Enter a monthly bill amount or actual monthly kWh, and/or appliance loads.");return}
+ const monthlyKwh=billKwh||applianceKwh;
+ const dailyKwh=monthlyKwh/p.billingDays;
+ const targetDaily=dailyKwh*p.offset/100;
+ const requiredKwp=targetDaily/(p.psh*(p.pr/100));
+ const panels=Math.ceil(requiredKwp*1000/p.panelW);
+ const actualKwp=panels*p.panelW/1000;
+ const applianceMonthly=applianceKwh;
+ const estimatedPeakW=p.appliances.reduce((sum,a)=>sum+a.qty*a.watts,0)*(p.simultaneous/100);
+ const avgLoadW=dailyKwh*1000/24;
+ const backupKwh=p.backup>0?(dailyKwh/24*p.backup):0;
+ const batteryNominal=backupKwh/(0.8*0.92);
+ const generatedMonthly=actualKwp*p.psh*(p.pr/100)*p.billingDays;
+ const billEquivalent=monthlyKwh*p.rate;
+ const resultHtml=`<div class="card"><h3>Customer energy analysis</h3><div class="grid2">
+ <div><small>Monthly consumption used</small><h2>${monthlyKwh.toFixed(1)} kWh</h2></div>
+ <div><small>Daily average consumption</small><h2>${dailyKwh.toFixed(2)} kWh/day</h2></div>
+ <div><small>Bill-based consumption</small><h2>${billKwh.toFixed(1)} kWh/month</h2></div>
+ <div><small>Appliance schedule estimate</small><h2>${applianceMonthly.toFixed(1)} kWh/month</h2></div>
+ </div><p>Entered bill: ${money(p.bill)} · User tariff: ₱${p.rate.toFixed(2)}/kWh · Energy-only equivalent: ${money(billEquivalent)}</p>
+ ${p.actualKwh>0&&p.bill>0?`<p class="note">Bill-implied usage at entered tariff: ${(p.bill/p.rate).toFixed(1)} kWh. Actual bill kWh entered: ${p.actualKwh.toFixed(1)} kWh. Check the bill for fixed charges, taxes and tariff components.</p>`:""}
+ <h3>Preliminary PV system recommendation</h3><div class="grid2">
+ <div><small>Required PV array before panel rounding</small><h2>${requiredKwp.toFixed(2)} kWp</h2></div>
+ <div><small>Suggested panel count</small><h2>${panels} × ${p.panelW} W</h2></div>
+ <div><small>Rounded PV array</small><h2>${actualKwp.toFixed(2)} kWp</h2></div>
+ <div><small>Estimated monthly PV energy</small><h2>${generatedMonthly.toFixed(1)} kWh</h2></div>
+ </div><p>Target energy offset: ${p.offset}% · Peak sun hours: ${p.psh} · Performance ratio: ${p.pr}%</p>
+ <h3>Load and optional backup screening</h3><p>Estimated diversified peak load: <b>${(estimatedPeakW/1000).toFixed(2)} kW</b><br>Average continuous load equivalent: ${(avgLoadW/1000).toFixed(2)} kW</p>
+ ${p.backup>0?`<p>Backup energy for ${p.backup} hours: ${backupKwh.toFixed(2)} kWh AC energy. Illustrative battery nominal energy at 80% DoD and 92% inverter efficiency: <b>${batteryNominal.toFixed(2)} kWh</b>.</p>`:""}
+ <h3>Appliance load breakdown</h3><div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>Appliance</th><th>Qty</th><th>W</th><th>h/day</th><th>days/mo</th><th>kWh/mo</th></tr></thead><tbody>${p.appliances.map(a=>`<tr><td>${esc(a.name)}</td><td>${a.qty}</td><td>${a.watts}</td><td>${a.hours}</td><td>${a.days}</td><td>${(a.qty*a.watts*a.hours*a.days/1000).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>
+ <p class="note">Preliminary energy-offset estimate only. This does not guarantee bill elimination or utility export credit. Validate actual bill tariff structure, monthly/seasonal consumption, roof/site conditions, shading, inverter MPPT limits, string Voc at minimum temperature, input current, cable ampacity/voltage drop, protection, grounding, utility rules and battery BMS limits. Final design requires qualified engineering review.</p>
+ <button class="secondary" onclick="printLoadProfileReport()">Print / save customer load & sizing report</button></div>`;
+ out.innerHTML=resultHtml;out.classList.remove("hidden");window.lirodLastLoadProfile={...p,monthlyKwh,dailyKwh,requiredKwp,panels,actualKwp,generatedMonthly,estimatedPeakW,batteryNominal};
+}
+function saveLoadProfile(){
+ const p=collectLoadProfile();if(!p.name){alert("Enter a customer or profile name.");return}
+ data.settings=data.settings||{};data.settings.applianceLoadProfiles=data.settings.applianceLoadProfiles||[];
+ const saved={...p,id:makeId(),savedAt:new Date().toISOString()};
+ data.settings.applianceLoadProfiles.unshift(saved);data.settings.applianceLoadProfiles=data.settings.applianceLoadProfiles.slice(0,100);persist();
+ alert("Customer load profile saved on this device.");
+}
+function loadSavedLoadProfile(){
+ const id=$("lp-saved")?.value,p=(data.settings?.applianceLoadProfiles||[]).find(x=>x.id===id);if(!p)return alert("Select a saved profile.");
+ const set=(key,v)=>{const el=$("lp-"+key);if(el)el.value=v??""};
+ set("customer",p.name);set("bill",p.bill);set("rate",p.rate);set("billing-days",p.billingDays);set("actual-kwh",p.actualKwh);set("psh",p.psh);set("pr",p.pr);set("panel-w",p.panelW);set("offset",p.offset);set("simultaneous",p.simultaneous);set("backup",p.backup);
+ $("lp-rows").innerHTML=loadProfileRowsHtml(p.appliances||[]);$("lp-output").classList.add("hidden");
+}
+function deleteSavedLoadProfile(){
+ const id=$("lp-saved")?.value;if(!id)return alert("Select a saved profile.");
+ if(!confirm("Delete this saved customer load profile?"))return;
+ data.settings.applianceLoadProfiles=(data.settings.applianceLoadProfiles||[]).filter(x=>x.id!==id);persist();openModule("loadprofile");
+}
+function printLoadProfileReport(){
+ const p=window.lirodLastLoadProfile;if(!p)return alert("Calculate the load profile first.");
+ const rows=p.appliances.map(a=>[a.name,a.qty,a.watts,a.hours,a.days,(a.qty*a.watts*a.hours*a.days/1000).toFixed(2)]);
+ const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.name)} - Appliance Load & PV Sizing</title><style>body{font:14px Arial,sans-serif;max-width:850px;margin:28px auto;padding:0 18px;color:#17231d}h1{color:#174b37}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px;text-align:left}</style></head><body><h1>Customer Appliance Load & PV System Sizing Report</h1><p>Customer/profile: ${esc(p.name)}<br>Bill amount: ${money(p.bill)}<br>Tariff: ₱${p.rate.toFixed(2)}/kWh<br>Monthly consumption used: ${p.monthlyKwh.toFixed(1)} kWh<br>Daily average: ${p.dailyKwh.toFixed(2)} kWh/day</p><h2>Preliminary system size</h2><p>Required PV: ${p.requiredKwp.toFixed(2)} kWp<br>Suggested modules: ${p.panels} × ${p.panelW} W<br>Rounded PV array: ${p.actualKwp.toFixed(2)} kWp<br>Estimated monthly energy: ${p.generatedMonthly.toFixed(1)} kWh<br>Estimated diversified peak load: ${(p.estimatedPeakW/1000).toFixed(2)} kW</p><h2>Appliance load schedule</h2><table><tr><th>Appliance</th><th>Qty</th><th>W</th><th>h/day</th><th>days/mo</th><th>kWh/mo</th></tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table><p>Preliminary estimate only. Actual tariff components, seasonal usage, site conditions and equipment limits must be verified. Qualified engineering review required.</p></body></html>`;
+ const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print or save the report.");
+ writePrintableDocument(w,html,`${p.name}_Load_Profile_Sizing.html`,true,{category:"Engineering",sourceType:"customer-load-profile",customerName:p.name});
+}
 function calcSolar(){let p=val("kwp"),h=val("psh"),r=val("pr")/100;if(p<=0||h<=0||r<=0||r>1)return alert("Enter valid positive values; PR must be 1–100%.");let d=p*h*r;showResult(`<strong>${d.toFixed(2)} kWh/day</strong>Estimated monthly: ${(d*30).toFixed(1)} kWh<br>Estimated yearly: ${(d*365).toFixed(0)} kWh`)}
 function calcPV(){let t=val("target"),w=val("watt");if(t<=0||w<=0)return alert("Enter valid values.");let n=Math.ceil(t*1000/w);showResult(`<strong>${n} panels</strong>Actual array: ${(n*w/1000).toFixed(2)} kWp<br>Target: ${t.toFixed(2)} kWp`)}
 function calcBattery(){let l=val("load"),h=val("hours"),v=val("voltage"),d=val("dod")/100,e=val("eff")/100;if(l<=0||h<=0||v<=0||d<=0||d>1||e<=0||e>1)return alert("Check all values and percentages.");let need=l*h/(d*e)/1000,ah=need*1000/v;showResult(`<strong>${need.toFixed(2)} kWh nominal</strong>Approximate capacity: ${ah.toFixed(1)} Ah at ${v} V<br>Load energy: ${(l*h/1000).toFixed(2)} kWh`)}
