@@ -44,7 +44,7 @@ h1{font-size:22px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin-b
 </header>
 <main>
 <section id="home">
- <div class="sectionhead"><h3>Main tools</h3><span class="pill">12 modules</span></div>
+ <div class="sectionhead"><h3>Main tools</h3><span class="pill">17 modules</span></div>
  <div class="grid" id="moduleGrid"></div>
  <div class="card" style="margin-top:14px"><h3>Quick note</h3><p class="note">Your calculations and saved project records are stored on this device. Export important records regularly. Live solar data, supplier updates and cloud sync require internet access.</p></div>
 </section>
@@ -71,7 +71,7 @@ h1{font-size:22px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin-b
  <label>Default equipment markup (%)</label><input id="markup" type="number" value="20">
  <label>Currency</label><input value="PHP – Philippine Peso" disabled>
  <div class="actions"><button onclick="saveSettings()">Save settings</button><button class="secondary" onclick="exportData()">Export backup</button></div></div>
- <div class="card"><h3>Application information</h3><p class="note">Build 0.2.0 · IndexedDB business database · Offline-first foundation. This development build is a prototype and has not completed formal engineering validation or QA.</p></div>
+ <div class="card"><h3>Application information</h3><p class="note">Build 0.8.0 · Phase 4 Milestone 6 after-sales & monitoring · Offline-first foundation. This development build is a prototype and has not completed formal engineering validation or QA.</p></div>
 </section>
 </main>
 <nav>
@@ -82,8 +82,6 @@ h1{font-size:22px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;margin-b
 </nav>
 <script>
 const modules=[
-["engineering","⚡","PV String & SLD Designer","PV string calculations and automatic single-line diagram."],
-["roofdesign","🏠","Advanced Roof & Panel Designer","2D roof layout and conceptual 3D panel preview."]
 ["solar","☀","Solar Production Calculator","Estimate PV energy output."],
 ["pv","▥","PV System Sizing","Panel quantity and array capacity."],
 ["battery","▣","Battery Sizing","Battery energy and backup estimate."],
@@ -97,360 +95,59 @@ const modules=[
 ["installer","✓","Installer Field Tools","Site and commissioning checklist."],
 ["academy","▣","PV Learning Center","Technical learning topics."],
 ["suppliers","🏭","Supplier Management","Maintain supplier and contact records."],
-["team","👷","Employee & Technician Management","Maintain team roles and skills."]
+["team","👷","Employee & Technician Management","Maintain team roles and skills."],
+["engineering","⚡","PV String & SLD Designer","Check PV string limits and generate a conceptual single-line diagram."],
+["roofdesign","🏠","Advanced Roof & Panel Designer","Create a dimension-based roof panel layout with 2D and isometric preview."],
+["engineeringplus","🔧","Battery, Cable & Protection Designer","Preliminary battery autonomy, conductor voltage-drop and protection review."],
+["inventory","📦","Inventory & Procurement","Manage stock, supplier-linked purchase orders, receipts and project allocations."],
+["installation","🦺","Installation Operations","Schedule work orders, assign technicians, document safety, progress and commissioning."],
+["afterSales","🔋","Monitoring, Warranty & Service","Record solar performance, warranties, preventive maintenance and customer service cases."],
+["project360","◎","Project 360° & Handover","Connect project records and document final customer handover."]
 ];
 const $=id=>document.getElementById(id);
-const emptyData=()=>({projects:[],customers:[],quotes:[],equipment:[],suppliers:[],employees:[],settings:{business:"LiRod Solar Power",markup:20,currency:"PHP"}});
+const emptyData=()=>({projects:[],customers:[],quotes:[],equipment:[],suppliers:[],employees:[],engineeringDesigns:[],inventory:[],stockTransactions:[],purchaseOrders:[],workOrders:[],installationLogs:[],commissioningRecords:[],monitoringReadings:[],warranties:[],maintenanceTasks:[],serviceRequests:[],handovers:[],settings:{business:"LiRod Solar Power",markup:20,currency:"PHP"}});
 let data=emptyData();
-const STORE_NAMES=["projects","customers","quotes","equipment","suppliers","employees","settings"];
+const STORE_NAMES=["projects","customers","quotes","equipment","suppliers","employees","engineeringDesigns","inventory","stockTransactions","purchaseOrders","workOrders","installationLogs","commissioningRecords","monitoringReadings","warranties","maintenanceTasks","serviceRequests","handovers","settings"];
 let dbHandle=null;
-function openDatabase(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){resolve(null);return}let req=indexedDB.open("LiRodSolarProDB",1);req.onupgradeneeded=()=>{let db=req.result;STORE_NAMES.forEach(name=>{if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:name==="settings"?"key":"id"})})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-function withIds(){["projects","customers","quotes","equipment","suppliers","employees"].forEach(k=>{data[k]=(data[k]||[]).map(x=>({...x,id:x.id||makeId(),createdAt:x.createdAt||x.date||new Date().toISOString(),updatedAt:x.updatedAt||new Date().toISOString()}))});data.settings={...emptyData().settings,...(data.settings||{})};}
+function openDatabase(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){resolve(null);return}let req=indexedDB.open("LiRodSolarProDB",6);req.onupgradeneeded=()=>{let db=req.result;STORE_NAMES.forEach(name=>{if(!db.objectStoreNames.contains(name))db.createObjectStore(name,{keyPath:name==="settings"?"key":"id"})})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function withIds(){["projects","customers","quotes","equipment","suppliers","employees","engineeringDesigns","inventory","stockTransactions","purchaseOrders","workOrders","installationLogs","commissioningRecords","monitoringReadings","warranties","maintenanceTasks","serviceRequests"].forEach(k=>{data[k]=(data[k]||[]).map(x=>({...x,id:x.id||makeId(),createdAt:x.createdAt||x.date||new Date().toISOString(),updatedAt:x.updatedAt||new Date().toISOString()}))});data.settings={...emptyData().settings,...(data.settings||{})};}
 function makeId(){return "lr-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}
 function persist(){withIds();try{localStorage.setItem("lirodData",JSON.stringify(data))}catch(e){console.warn("Local backup unavailable",e)}if(dbHandle){try{let tx=dbHandle.transaction(STORE_NAMES,"readwrite");STORE_NAMES.forEach(k=>{let store=tx.objectStore(k);store.clear();if(k==="settings")store.put({...data.settings,key:"main"});else data[k].forEach(item=>store.put(item))})}catch(e){console.error("IndexedDB save failed",e)}}updateStats()}
-
-function calculatePVString() {
-  const voc = val("modVoc");
-  const vmp = val("modVmp");
-  const isc = val("modIsc");
-  const count = val("modulesString");
-  const parallel = val("parallelStrings");
-  const minTemp = val("minTemp");
-  const coeff = val("vocCoeff") / 100;
-
-  const maxVoc = val("invMaxVoc");
-  const mpptMinV = val("mpptMin");
-  const mpptMaxV = val("mpptMax");
-  const mpptMaxI = val("mpptCurrent");
-  const inverterIsc = val("invMaxIsc");
-
-  const values = [
-    voc, vmp, isc, count, parallel, minTemp,
-    coeff, maxVoc, mpptMinV, mpptMaxV,
-    mpptMaxI, inverterIsc
-  ];
-
-  if (values.some(x => !Number.isFinite(x)) ||
-      voc <= 0 || vmp <= 0 || isc <= 0 ||
-      count <= 0 || parallel <= 0 ||
-      maxVoc <= 0 || mpptMinV <= 0 ||
-      mpptMaxV <= mpptMinV ||
-      mpptMaxI <= 0 || inverterIsc <= 0 ||
-      coeff < 0) {
-    alert("Please enter valid module and inverter specifications.");
-    return;
-  }
-
-  if (!Number.isInteger(count) || !Number.isInteger(parallel)) {
-    alert("Modules per string and parallel strings must be whole numbers.");
-    return;
-  }
-
-  // Simplified cold-temperature Voc estimate.
-  const coldVocPerModule =
-    voc * (1 + coeff * Math.max(0, 25 - minTemp));
-
-  const stringColdVoc = coldVocPerModule * count;
-  const stringVmp = vmp * count;
-  const arrayIsc = isc * parallel;
-
-  const warnings = [];
-
-  if (stringColdVoc >= maxVoc) {
-    warnings.push("Cold-corrected string Voc reaches or exceeds the inverter maximum DC voltage.");
-  }
-
-  if (stringVmp < mpptMinV || stringVmp > mpptMaxV) {
-    warnings.push("Estimated string Vmp is outside the entered MPPT operating range.");
-  }
-
-  if (arrayIsc > mpptMaxI) {
-    warnings.push("Combined module Isc exceeds the entered MPPT maximum input current.");
-  }
-
-  if (arrayIsc > inverterIsc) {
-    warnings.push("Combined module Isc exceeds the entered maximum PV short-circuit current.");
-  }
-
-  const totalPanels = count * parallel;
-  const arrayPower = totalPanels * vmp *
-    (val("modVoc") > 0 ? 1 : 0); // Display uses nominal module values below.
-
-  const status = warnings.length
-    ? `<div class="warning"><b>Compatibility warnings</b><br>${warnings.map(esc).join("<br>")}</div>`
-    : `<div class="result"><b>Preliminary screening passed</b><br>No entered limit was exceeded. This is not final engineering approval.</div>`;
-
-  const svg = `
-  <div style="overflow-x:auto;margin-top:15px">
-  <svg viewBox="0 0 700 220" width="100%" role="img"
-       aria-label="Preliminary solar PV single-line diagram">
-    <rect x="15" y="65" width="145" height="85" rx="9"
-          fill="#edf5ef" stroke="#244b3b" stroke-width="2"/>
-    <text x="87" y="92" text-anchor="middle" font-size="13" font-weight="bold">PV ARRAY</text>
-    <text x="87" y="115" text-anchor="middle" font-size="11">${totalPanels} modules</text>
-    <text x="87" y="132" text-anchor="middle" font-size="10">${parallel} string(s)</text>
-
-    <path d="M160 107 H220" stroke="#17231d" stroke-width="2"/>
-    <path d="M212 101 L220 107 L212 113" fill="none" stroke="#17231d" stroke-width="2"/>
-
-    <rect x="220" y="65" width="125" height="85" rx="9"
-          fill="#fff4df" stroke="#a87920" stroke-width="2"/>
-    <text x="282" y="94" text-anchor="middle" font-size="12" font-weight="bold">DC PROTECTION</text>
-    <text x="282" y="114" text-anchor="middle" font-size="10">Isolator / SPD</text>
-    <text x="282" y="130" text-anchor="middle" font-size="9">Verify design</text>
-
-    <path d="M345 107 H405" stroke="#17231d" stroke-width="2"/>
-    <path d="M397 101 L405 107 L397 113" fill="none" stroke="#17231d" stroke-width="2"/>
-
-    <rect x="405" y="55" width="130" height="105" rx="9"
-          fill="#eaf0f5" stroke="#243746" stroke-width="2"/>
-    <text x="470" y="88" text-anchor="middle" font-size="13" font-weight="bold">HYBRID</text>
-    <text x="470" y="105" text-anchor="middle" font-size="13" font-weight="bold">INVERTER</text>
-    <text x="470" y="127" text-anchor="middle" font-size="10">DC / AC conversion</text>
-
-    <path d="M535 107 H590" stroke="#17231d" stroke-width="2"/>
-    <path d="M582 101 L590 107 L582 113" fill="none" stroke="#17231d" stroke-width="2"/>
-
-    <rect x="590" y="65" width="95" height="85" rx="9"
-          fill="#edf5ef" stroke="#244b3b" stroke-width="2"/>
-    <text x="637" y="100" text-anchor="middle" font-size="12" font-weight="bold">AC</text>
-    <text x="637" y="117" text-anchor="middle" font-size="12" font-weight="bold">LOADS</text>
-
-    <text x="350" y="195" text-anchor="middle" font-size="10" fill="#65736b">
-      Conceptual diagram only – protection, battery, grid, grounding and distribution details require design.
-    </text>
-  </svg>
-  </div>`;
-
-  const out = $("out");
-  out.innerHTML = `
-    <strong>${totalPanels} PV modules in proposed array</strong>
-    Cold-corrected string Voc: ${stringColdVoc.toFixed(2)} V<br>
-    Estimated string Vmp: ${stringVmp.toFixed(2)} V<br>
-    Combined array Isc: ${arrayIsc.toFixed(2)} A<br>
-    Modules per string: ${count}<br>
-    Parallel strings: ${parallel}
-    ${status}
-    ${svg}
-  `;
-  out.classList.remove("hidden");
-}
-
-function designRoof() {
-  const roofL = val("roofLength");
-  const roofW = val("roofWidth");
-  const margin = val("roofMargin");
-  const panelL = val("panelLength");
-  const panelW = val("panelWidth");
-  const gap = val("panelGap");
-  const orientation = $("panelOrientation").value;
-
-  if ([roofL, roofW, margin, panelL, panelW, gap]
-      .some(x => !Number.isFinite(x)) ||
-      roofL <= 0 || roofW <= 0 ||
-      margin < 0 || panelL <= 0 ||
-      panelW <= 0 || gap < 0 ||
-      margin * 2 >= roofL || margin * 2 >= roofW) {
-    alert("Please enter valid roof, panel and clearance dimensions.");
-    return;
-  }
-
-  function fit(length, width) {
-    const cols = Math.floor(
-      (roofL - 2 * margin + gap) / (length + gap)
-    );
-    const rows = Math.floor(
-      (roofW - 2 * margin + gap) / (width + gap)
-    );
-
-    return {
-      cols: Math.max(0, cols),
-      rows: Math.max(0, rows),
-      total: Math.max(0, cols) * Math.max(0, rows),
-      panelL: length,
-      panelW: width
-    };
-  }
-
-  const portrait = fit(panelW, panelL);
-  const landscape = fit(panelL, panelW);
-
-  let best;
-
-  if (orientation === "portrait") {
-    best = portrait;
-  } else if (orientation === "landscape") {
-    best = landscape;
-  } else {
-    best = portrait.total >= landscape.total
-      ? portrait : landscape;
-  }
-
-  if (best.total === 0) {
-    alert("No panels fit using these dimensions and clearances.");
-    return;
-  }
-
-  // Draw scaled top-view layout.
-  const scale = Math.min(
-    600 / roofL,
-    300 / roofW
-  );
-
-  const svgW = roofL * scale;
-  const svgH = roofW * scale;
-  const startX = margin * scale;
-  const startY = margin * scale;
-  const panelPixelL = best.panelL * scale;
-  const panelPixelW = best.panelW * scale;
-  const gapPx = gap * scale;
-
-  let panelRects = "";
-
-  for (let r = 0; r < best.rows; r++) {
-    for (let c = 0; c < best.cols; c++) {
-      const x = startX + c * (panelPixelL + gapPx);
-      const y = startY + r * (panelPixelW + gapPx);
-
-      panelRects += `
-        <rect x="${x}" y="${y}"
-          width="${panelPixelL}" height="${panelPixelW}"
-          fill="#244b3b" stroke="#d6a52c"
-          stroke-width="1.5" rx="2"/>
-      `;
+async function initializeData(){
+ try{
+  dbHandle=await openDatabase();
+  if(dbHandle){
+   let tx=dbHandle.transaction(STORE_NAMES,"readonly"),loaded={};
+   await Promise.all(STORE_NAMES.map(k=>new Promise((resolve,reject)=>{
+    let req=tx.objectStore(k).getAll();
+    req.onsuccess=()=>{loaded[k]=req.result||[];resolve()};
+    req.onerror=()=>reject(req.error);
+   })));
+   const hasRecords=STORE_NAMES.some(k=>(loaded[k]||[]).length>0);
+   if(hasRecords){
+    data=emptyData();
+    STORE_NAMES.filter(k=>k!=="settings").forEach(k=>data[k]=loaded[k]||[]);
+    if(loaded.settings&&loaded.settings[0]){
+     let st={...loaded.settings[0]};delete st.key;data.settings=st;
     }
+   }else{
+    try{data={...emptyData(),...JSON.parse(localStorage.getItem("lirodData")||"{}")}}catch(e){}
+    withIds();persist();
+   }
+  }else{
+   try{data={...emptyData(),...JSON.parse(localStorage.getItem("lirodData")||"{}")}}catch(e){}
+   withIds();
   }
-
-  const topView = `
-  <svg viewBox="0 0 ${svgW + 20} ${svgH + 20}"
-       width="100%" role="img"
-       aria-label="Top view solar panel roof layout">
-    <rect x="10" y="10" width="${svgW}" height="${svgH}"
-      fill="#e9e4d6" stroke="#17231d" stroke-width="2"/>
-    <g transform="translate(10 10)">
-      ${panelRects}
-    </g>
-  </svg>`;
-
-  // Conceptual isometric roof preview.
-  // Coordinates map roof plan dimensions into an isometric view.
-  function iso(x, y) {
-    return {
-      x: 45 + x * 32 + y * 17,
-      y: 35 + y * 12
-    };
-  }
-
-  const a = iso(0, 0);
-  const b = iso(roofL, 0);
-  const c = iso(roofL, roofW);
-  const d = iso(0, roofW);
-
-  let isoPanels = "";
-
-  for (let r = 0; r < best.rows; r++) {
-    for (let col = 0; col < best.cols; col++) {
-      const x = margin + col * (best.panelL + gap);
-      const y = margin + r * (best.panelW + gap);
-
-      const p1 = iso(x, y);
-      const p2 = iso(x + best.panelL, y);
-      const p3 = iso(x + best.panelL, y + best.panelW);
-      const p4 = iso(x, y + best.panelW);
-
-      isoPanels += `
-        <polygon points="
-          ${p1.x},${p1.y}
-          ${p2.x},${p2.y}
-          ${p3.x},${p3.y}
-          ${p4.x},${p4.y}"
-          fill="#244b3b"
-          stroke="#d6a52c"
-          stroke-width="1.5"/>
-      `;
-    }
-  }
-
-  const isoView = `
-  <svg viewBox="0 0 800 480" width="100%"
-       role="img" aria-label="Conceptual isometric solar roof preview">
-    <polygon points="
-      ${a.x},${a.y}
-      ${b.x},${b.y}
-      ${c.x},${c.y}
-      ${d.x},${d.y}"
-      fill="#d9d3c4" stroke="#17231d" stroke-width="3"/>
-    ${isoPanels}
-    <text x="40" y="445" font-size="14" fill="#65736b">
-      Conceptual isometric preview – not a structural model
-    </text>
-  </svg>`;
-
-  const totalArea = best.total * panelL * panelW;
-
-  const output = $("roofOutput");
-
-  output.innerHTML = `
-    <strong>${best.total} panels fit geometrically</strong>
-    Roof dimensions: ${roofL} m × ${roofW} m<br>
-    Layout: ${best.cols} columns × ${best.rows} rows<br>
-    Panel orientation: ${orientation === "auto"
-      ? (best === portrait ? "Portrait" : "Landscape")
-      : orientation}<br>
-    Approximate module surface area: ${totalArea.toFixed(2)} m²
-
-    <h3 style="margin-top:20px">2D Roof Layout</h3>
-    ${topView}
-
-    <h3 style="margin-top:20px">Conceptual 3D-Style Preview</h3>
-    ${isoView}
-
-    <div class="warning">
-      This drawing is a geometric planning aid. It does not establish
-      structural capacity, roof attachment design, wind loading,
-      shading performance or safe installation clearances.
-    </div>
-
-    <div class="actions">
-      <button class="secondary" onclick="saveRoofDesign()">
-        Save layout on this device
-      </button>
-    </div>
-  `;
-
-  output.classList.remove("hidden");
-
-  window.currentRoofDesign = {
-    roofL, roofW, margin, panelL, panelW, gap,
-    orientation,
-    rows: best.rows,
-    columns: best.cols,
-    totalPanels: best.total,
-    createdAt: new Date().toISOString()
-  };
+ }catch(e){
+  console.error("Database initialization",e);
+  try{data={...emptyData(),...JSON.parse(localStorage.getItem("lirodData")||"{}")}}catch(err){}
+  withIds();
+ }
+ updateStats();
+ if($("businessName"))$("businessName").value=data.settings.business||"LiRod Solar Power";
+ if($("markup"))$("markup").value=data.settings.markup??20;
+ renderProjects();
 }
-
-function saveRoofDesign() {
-  if (!window.currentRoofDesign) {
-    alert("Generate a roof layout first.");
-    return;
-  }
-
-  try {
-    const key = "lirodRoofDesigns";
-    const saved = JSON.parse(localStorage.getItem(key) || "[]");
-
-    saved.push(window.currentRoofDesign);
-
-    localStorage.setItem(key, JSON.stringify(saved));
-
-    alert("Roof layout saved on this device.");
-  } catch (e) {
-    alert("Unable to save. Check available device storage.");
-  }
-}
-
-async function initializeData(){try{dbHandle=await openDatabase();if(dbHandle){let tx=dbHandle.transaction(STORE_NAMES,"readonly");let loaded={};await Promise.all(STORE_NAMES.map(k=>new Promise((resolve,reject)=>{let req=tx.objectStore(k).getAll();req.onsuccess=()=>{loaded[k]=req.result;resolve()};req.onerror=()=>reject(req.error)})));let hasRecords=STORE_NAMES.some(k=>k==="settings"?loaded[k].length:loaded[k].length);if(hasRecords){data=emptyData();["projects","customers","quotes","equipment","suppliers","employees"].forEach(k=>data[k]=loaded[k]||[]);if(loaded.settings&&loaded.settings[0]){let st={...loaded.settings[0]};delete st.key;data.settings=st}}else{try{data={...emptyData(),...JSON.parse(localStorage.getItem("lirodData")||"{}")}}catch(e){}withIds();persist()}}else{try{data={...emptyData(),...JSON.parse(localStorage.getItem("lirodData")||"{}")}}catch(e){}withIds()} }catch(e){console.error("Database initialization",e);try{data={...emptyData(),...JSON.parse(localStorage.getItem("lirodData")||"{}")}}catch(err){}withIds()}updateStats();if($("businessName"))$("businessName").value=data.settings.business||"LiRod Solar Power";if($("markup"))$("markup").value=data.settings.markup??20;renderProjects();}
 function updateStats(){$("projectCount").textContent=data.projects.length;$ ("customerCount").textContent=data.customers.length;$ ("quoteCount").textContent=data.quotes.length}
 function showTab(tab){["home","moduleView","projects","settings"].forEach(x=>$(x).classList.add("hidden"));$(tab).classList.remove("hidden");["Home","Tools","Projects","Settings"].forEach(x=>$("nav"+x).classList.remove("active"));if(tab==="home")$("navHome").classList.add("active");if(tab==="projects")$("navProjects").classList.add("active");if(tab==="settings")$("navSettings").classList.add("active");if(tab==="projects")renderProjects()}
 function goHome(){showTab("home")}
@@ -459,88 +156,143 @@ function field(id,label,placeholder,type="number",step="any"){return `<label>${l
 function result(id){return `<div id="${id}" class="result hidden"></div>`}
 function openModule(id){
  showTab("moduleView");let m=modules.find(x=>x[0]===id);$("moduleTitle").textContent=m[2];$("moduleDesc").textContent=m[3];let b="";
-if(id==="engineering") b=`
-<div class="card">
-<h3>PV Module Specifications</h3>
-
-${field("modVoc","Module Voc (V)","e.g. 52")}
-${field("modVmp","Module Vmp (V)","e.g. 44")}
-${field("modIsc","Module Isc (A)","e.g. 14")}
-${field("modulesString","Modules per string","e.g. 10","number","1")}
-${field("parallelStrings","Parallel strings per MPPT","e.g. 1","number","1")}
-
-<label>Minimum site temperature (°C)</label>
-<input id="minTemp" type="number" value="10">
-
-<label>Module Voc temperature coefficient (%/°C, magnitude)</label>
-<input id="vocCoeff" type="number" step="0.01" value="0.28">
-
-<h3 style="margin-top:20px">Inverter Specifications</h3>
-
-${field("invMaxVoc","Maximum DC voltage (V)","e.g. 600")}
-${field("mpptMin","MPPT minimum voltage (V)","e.g. 90")}
-${field("mpptMax","MPPT maximum voltage (V)","e.g. 550")}
-${field("mpptCurrent","Maximum MPPT input current (A)","e.g. 16")}
-${field("invMaxIsc","Maximum PV short-circuit current per MPPT (A)","e.g. 20")}
-
-<div class="actions">
-<button onclick="calculatePVString()">Calculate & Generate SLD</button>
-</div>
-
-<div id="out" class="result hidden"></div>
-
-<p class="note">
-Preliminary compatibility screening only. Verify all values against the exact inverter and module datasheets, including permitted string configuration, MPPT allocation, temperature limits and manufacturer instructions.
-</p>
-</div>`;
-if(id==="roofdesign") b=`
-<div class="card">
-<h3>Roof Dimensions</h3>
-
-${field("roofLength","Usable roof length (m)","e.g. 12")}
-${field("roofWidth","Usable roof width (m)","e.g. 5")}
-${field("roofMargin","Setback / edge clearance (m)","e.g. 0.3")}
-
-<h3 style="margin-top:20px">Solar Panel Dimensions</h3>
-
-${field("panelLength","Panel long side (m)","e.g. 2.4")}
-${field("panelWidth","Panel short side (m)","e.g. 1.13")}
-${field("panelGap","Panel spacing (m)","e.g. 0.02")}
-
-<label>Panel orientation</label>
-<select id="panelOrientation">
-<option value="auto">Automatic – best fit</option>
-<option value="portrait">Portrait</option>
-<option value="landscape">Landscape</option>
-</select>
-
-<div class="actions">
-<button onclick="designRoof()">Generate Roof Layout</button>
-</div>
-
-<div id="roofOutput" class="result hidden"></div>
-
-<p class="note">
-Geometric layout only. This does not verify roof strength, wind uplift, waterproofing, shading, fire access, structural attachment or required setbacks. Confirm the actual roof dimensions and applicable requirements before installation.
-</p>
-</div>`; 
-  
-if(id==="solar")b=`<div class="card"><h3>Daily PV production estimate</h3>${field("kwp","PV array capacity (kWp)","e.g. 6")}${field("psh","Peak sun hours (hours/day)","e.g. 4.5")}${field("pr","Performance ratio (%)","e.g. 80")}<button onclick="calcSolar()">Calculate production</button>${result("out")}<p class="note">Estimate only. Actual yield depends on location, weather, shading, orientation and system losses.</p></div>`;
+ if(id==="solar")b=`<div class="card"><h3>Daily PV production estimate</h3>${field("kwp","PV array capacity (kWp)","e.g. 6")}${field("psh","Peak sun hours (hours/day)","e.g. 4.5")}${field("pr","Performance ratio (%)","e.g. 80")}<button onclick="calcSolar()">Calculate production</button>${result("out")}<p class="note">Estimate only. Actual yield depends on location, weather, shading, orientation and system losses.</p></div>`;
  if(id==="pv")b=`<div class="card"><h3>PV array sizing</h3>${field("target","Target array size (kWp)","e.g. 6")}${field("watt","Panel rating (W)","e.g. 620")}<button onclick="calcPV()">Calculate panels</button>${result("out")}</div>`;
  if(id==="battery")b=`<div class="card"><h3>Battery sizing estimate</h3>${field("load","Average load (W)","e.g. 800")}${field("hours","Backup duration (hours)","e.g. 8")}${field("voltage","Battery nominal voltage (V)","51.2")}${field("dod","Usable depth of discharge (%)","80")}${field("eff","Inverter efficiency (%)","92")}<button onclick="calcBattery()">Calculate battery</button>${result("out")}<p class="note">Final selection must respect battery BMS current, charge/discharge limits and manufacturer requirements.</p></div>`;
  if(id==="inverter")b=`<div class="card"><h3>Inverter capacity estimate</h3>${field("running","Simultaneous running load (W)","e.g. 3500")}${field("surge","Additional surge allowance (%)","e.g. 25")}<button onclick="calcInv()">Estimate inverter size</button>${result("out")}<p class="note">Also verify motor starting surge, power factor, phase, ambient derating and inverter overload curves.</p></div>`;
  if(id==="roof")b=`<div class="card"><h3>Roof panel fit estimate</h3>${field("rl","Usable roof length (m)","e.g. 12")}${field("rw","Usable roof width (m)","e.g. 5")}${field("pl","Panel long dimension (m)","e.g. 2.4")}${field("pw","Panel short dimension (m)","e.g. 1.13")}<button onclick="calcRoof()">Estimate panel count</button>${result("out")}<p class="note">Preliminary rectangular fit only. Deduct setbacks, access paths, obstructions and structural limitations.</p></div>`;
  if(id==="electrical")b=`<div class="card"><h3>Basic DC voltage-drop estimate</h3>${field("amps","Current (A)","e.g. 15")}${field("length","One-way cable length (m)","e.g. 20")}${field("area","Conductor area (mm²)","e.g. 6")}${field("volt","Circuit voltage (V)","e.g. 400")}<label>Conductor</label><select id="metal"><option value="0.0175">Copper</option><option value="0.0282">Aluminium</option></select><button onclick="calcDrop()">Calculate voltage drop</button>${result("out")}<p class="note">Simplified resistive DC estimate at nominal resistivity. Not a cable ampacity or protection-device selection. AC circuits require additional factors.</p></div>`;
- if(id==="quote")b=`<div class="card"><h3>Preliminary quotation</h3>${field("equipCost","Equipment cost (₱)","e.g. 120000")}${field("laborCost","Labor (₱)","15000")}${field("transportCost","Transportation (₱)","1500")}<label>Equipment markup (%)</label><input id="quoteMarkup" type="number" value="${data.settings.markup||20}"><button onclick="calcQuote()">Calculate quotation</button>${result("out")}<p class="note">Markup is applied to equipment cost only. Confirm tax, warranty, exclusions and payment terms separately.</p></div>`;
+ if(id==="quote")b=`<div class="card"><h3>Customer quotation</h3><label>Customer</label><select id="qCustomer"><option value="">Select customer</option>${data.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select><label>Related project (optional)</label><select id="qProject"><option value="">No project linked</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select><label>Quotation date</label><input id="qDate" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Valid for (days)</label><input id="qValidity" type="number" value="15" min="1"><label>Equipment markup (%)</label><input id="qMarkup" type="number" value="${Number(data.settings.markup??20)}" min="0" step="0.1" oninput="calculateQuoteTotal()"><div id="quoteLines"></div><div class="actions"><button class="secondary" onclick="addQuoteLine()">＋ Add line item</button></div><label>Discount (₱)</label><input id="qDiscount" type="number" min="0" value="0" oninput="calculateQuoteTotal()"><label>Payment terms</label><textarea id="qTerms">50% down payment; balance upon completion and testing.</textarea><label>Scope / inclusions</label><textarea id="qScope" placeholder="Describe included work and materials"></textarea><label>Exclusions / notes</label><textarea id="qExclusions" placeholder="Permits, utility fees, civil works, etc."></textarea><div class="actions"><button onclick="saveFullQuote()">Save quotation</button><button class="secondary" onclick="previewFullQuote()">Preview / Print PDF</button></div><div id="quoteTotal" class="result">Add line items to calculate.</div><div id="quoteHistory"></div><p class="note">Markup applies only to Equipment lines. Tax is not calculated automatically. Review all amounts and terms before issuing.</p></div>`;
+ if(id==="engineering")b=`<div class="card"><h3>PV string compatibility check</h3>${field("mVoc","Module Voc (V)","e.g. 52.0")}${field("mVmp","Module Vmp (V)","e.g. 43.5")}${field("mIsc","Module Isc (A)","e.g. 15.2")}${field("mImp","Module Imp (A)","e.g. 14.5")}${field("modsSeries","Modules in series per string","e.g. 10","number","1")}${field("parallelStrings","Parallel strings on this MPPT","e.g. 2","number","1")}${field("minTemp","Minimum design temperature (°C)","e.g. 10")}${field("vocCoeff","Voc temp coefficient magnitude (%/°C)","e.g. 0.25")}${field("invMaxV","Inverter maximum DC voltage (V)","e.g. 500")}${field("mpptMin","MPPT minimum voltage (V)","e.g. 90")}${field("mpptMax","MPPT maximum voltage (V)","e.g. 450")}${field("mpptCurrent","Maximum MPPT operating input current (A)","e.g. 30")}${field("invMaxIsc","Maximum permitted PV Isc (A)","e.g. 40")}<button onclick="calculatePVString()">Check string & generate conceptual SLD</button><div id="engineeringOutput"></div><p class="warning">Preliminary screening only. Verify datasheet tolerances, bifacial gain, temperature coefficients, inverter manual, protection, conductor sizing, grounding and applicable Philippine requirements. Not an approved electrical design.</p></div>`;
+ if(id==="engineeringplus")b=`<div class="card"><h3>Battery bank estimate</h3>${field("epLoad","Design load (W)","e.g. 3000")}${field("epHours","Required backup time (hours)","e.g. 5")}${field("epVoltage","Battery nominal voltage (V)","e.g. 51.2")}${field("epDod","Usable DoD (%)","e.g. 80")}${field("epEff","Inverter efficiency (%)","e.g. 92")}${field("epAh","Selected battery capacity (Ah, optional)","e.g. 300")}<button onclick="runEngineeringPlus()">Calculate battery & electrical review</button><div id="epBatteryOutput"></div></div><div class="card"><h3>DC cable voltage-drop screening</h3>${field("epCableCurrent","Circuit current (A)","e.g. 60")}${field("epCableLength","One-way cable length (m)","e.g. 5")}${field("epCableArea","Conductor cross-section (mm²)","e.g. 25")}${field("epCableVoltage","Circuit voltage (V)","e.g. 51.2")}${field("epCableAmpacity","Manufacturer / code ampacity (A)","Enter verified ampacity")}${field("epDropLimit","Project voltage-drop limit (%)","e.g. 2")}<label>Conductor material</label><select id="epMetal"><option value="0.0175">Copper</option><option value="0.0282">Aluminium</option></select><button onclick="calculateCableScreen()">Calculate voltage drop</button><div id="epCableOutput"></div><p class="note">Uses a simplified two-conductor DC resistance estimate at nominal resistivity. It does not determine cable ampacity, installation derating, terminal temperature, short-circuit withstand or a compliant cable size.</p></div><div class="card"><h3>Protection-device coordination record</h3>${field("epDeviceType","Device type (text)","e.g. DC fuse / isolator / AC breaker","text")}${field("epDeviceCurrent","Device rated current (A)","Enter datasheet rating")}${field("epDeviceVoltage","Device rated voltage (V)","Enter datasheet rating")}${field("epFault","Available fault current (A)","Enter verified fault current")}${field("epInterrupt","Device interrupt rating (A)","Enter datasheet rating")}<label><input id="epDCRated" type="checkbox" style="width:auto"> Device explicitly rated for intended DC application</label><button onclick="reviewProtectionRecord()">Review entered ratings</button><div id="epProtectionOutput"></div><p class="warning">This is a documentation and screening aid only. It does not select fuse/breaker sizes or prove coordination. Verify polarity, voltage, interrupting capacity, conductor protection, manufacturer instructions and applicable electrical code.</p></div><div class="card"><h3>Expanded conceptual system single-line</h3><p class="note">Illustrative topology only; device ratings and conductor sizes are intentionally not auto-selected.</p><svg viewBox="0 0 340 600" width="100%" role="img" aria-label="Conceptual hybrid PV system block diagram"><g fill="#eaf1eb" stroke="#244b3b" stroke-width="2"><rect x="85" y="8" width="170" height="42" rx="7"/><rect x="85" y="78" width="170" height="42" rx="7"/><rect x="85" y="148" width="170" height="42" rx="7"/><rect x="85" y="218" width="170" height="48" rx="7"/><rect x="5" y="315" width="145" height="50" rx="7"/><rect x="190" y="315" width="145" height="50" rx="7"/><rect x="85" y="410" width="170" height="48" rx="7"/><rect x="85" y="500" width="170" height="42" rx="7"/></g><g stroke="#244b3b" stroke-width="2.5" fill="none"><path d="M170 50V78M170 120V148M170 190V218M170 266V285H77V315M170 285H262V315M77 365V386H170V410M262 365V386H170M170 458V500"/><path d="M164 70l6 8 6-8M164 140l6 8 6-8M164 210l6 8 6-8M71 307l6 8 6-8M256 307l6 8 6-8M164 492l6 8 6-8"/></g><g fill="#102d25" font-size="10.5" text-anchor="middle"><text x="170" y="26">PV MODULE STRINGS</text><text x="170" y="43">Array / combiner as required</text><text x="170" y="96">DC ISOLATION & PROTECTION</text><text x="170" y="113">Fuse / SPD / isolator review</text><text x="170" y="166">HYBRID INVERTER</text><text x="170" y="183">MPPT / conversion</text><text x="170" y="238">AC OUTPUT PROTECTION</text><text x="170" y="254">Breaker / RCD as design requires</text><text x="77" y="337">BATTERY BANK</text><text x="77" y="352">BMS + DC protection</text><text x="262" y="337">GRID / AC INPUT</text><text x="262" y="352">Input protection</text><text x="170" y="430">AC DISTRIBUTION BOARD</text><text x="170" y="447">Loads / essential loads</text><text x="170" y="526">GROUNDING & BONDING</text><text x="170" y="539">Electrode / PE / bonding network</text><text x="170" y="570">Concept only — not a construction SLD</text></g></svg><p class="warning">Actual architecture varies by inverter topology and local requirements. Confirm manufacturer diagrams, neutral-earth arrangement, transfer switching, grid interconnection, grounding electrode, SPD coordination and protection with a qualified electrical professional.</p></div>`;
+ if(id==="roofdesign")b=`<div class="card"><h3>Roof geometry & panel placement</h3>${field("rdLength","Usable roof length (m)","e.g. 12")}${field("rdWidth","Usable roof width (m)","e.g. 5")}${field("rdSetback","Perimeter setback (m)","e.g. 0.3")}${field("rdPanelLong","Panel long side (m)","e.g. 2.384")}${field("rdPanelShort","Panel short side (m)","e.g. 1.303")}${field("rdGap","Gap between panels (m)","e.g. 0.02")}<label>Panel orientation</label><select id="rdOrientation"><option value="auto">Best fit</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><label>Roof pitch (degrees, for visual reference only)</label><input id="rdPitch" type="number" value="10" min="0" max="60"><button onclick="generateRoofDesign()">Generate 2D / isometric layout</button><div id="roofDesignOutput"></div><div id="roofSaved"></div><p class="warning">Geometric visualization only. It does not assess roof strength, wind uplift, attachment capacity, shading, fire access or structural suitability.</p></div>`;
  if(id==="equipment")b=`<div class="card"><h3>Add equipment record</h3><label>Equipment name</label><input id="eqName" placeholder="e.g. 620 W PV module"><label>Category</label><select id="eqCat"><option>Solar panel</option><option>Inverter</option><option>Battery</option><option>Protection</option><option>Mounting</option><option>Other</option></select>${field("eqPrice","Supplier cost (₱)","e.g. 8000")}<label>Specification / model</label><input id="eqSpec" placeholder="Model and technical details"><button onclick="saveEquipment()">Save equipment</button><div id="eqList"></div></div>`;
  if(id==="customers")b=`<div class="card"><h3>Add customer</h3><label>Customer / company name</label><input id="custName" placeholder="Full name or company"><label>Customer type</label><select id="custType"><option>Residential</option><option>Commercial</option><option>Industrial</option><option>Other</option></select><label>Phone</label><input id="custPhone" type="tel" placeholder="Contact number"><label>Email</label><input id="custEmail" type="email" placeholder="Email address"><label>Installation address</label><textarea id="custAddress" placeholder="Installation address"></textarea><label>Notes</label><textarea id="custNotes" placeholder="Requirements, preferences, follow-up notes"></textarea><button onclick="saveCustomer()">Save customer</button><div id="custList"></div></div>`;
  if(id==="roi")b=`<div class="card"><h3>Solar savings estimate</h3>${field("bill","Current monthly electricity bill (₱)","e.g. 8000")}${field("offset","Estimated bill offset (%)","e.g. 70")}${field("cost","Installed system price (₱)","e.g. 250000")}<button onclick="calcROI()">Calculate savings</button>${result("out")}<p class="note">Simplified payback estimate; excludes tariff changes, degradation, financing, export credits, maintenance and utility billing rules.</p></div>`;
  if(id==="installer")b=`<div class="card"><h3>Installation checklist</h3><div id="checks">${["Approved design and permits reviewed","Roof and mounting structure inspected","PPE and isolation procedures confirmed","PV modules and mounting inspected","DC polarity and string Voc verified","Grounding and bonding inspected","AC/DC protection devices verified","Inverter settings and battery BMS checked","Commissioning tests recorded","Customer handover completed"].map((x,i)=>`<label><input type="checkbox" style="width:auto;margin-right:8px" class="check"> ${x}</label>`).join("")}</div><button onclick="saveChecklist()">Save checklist progress</button><div id="checkMsg" class="note"></div></div>`;
  if(id==="suppliers")b=`<div class="card"><h3>Add supplier</h3><label>Supplier / company</label><input id="supName" placeholder="Supplier name"><label>Contact person</label><input id="supContact" placeholder="Contact person"><label>Phone</label><input id="supPhone" type="tel" placeholder="Phone number"><label>Email</label><input id="supEmail" type="email" placeholder="Email address"><label>Address</label><textarea id="supAddress" placeholder="Business address"></textarea><button onclick="saveSupplier()">Save supplier</button><div id="supList"></div></div>`;
  if(id==="team")b=`<div class="card"><h3>Add employee / technician</h3><label>Full name</label><input id="empName" placeholder="Employee name"><label>Role</label><select id="empRole"><option>Owner / Administrator</option><option>Manager</option><option>Sales</option><option>Engineer</option><option>Team Leader</option><option>PV Installer</option><option>Electrician</option><option>Technician</option><option>Finance</option></select><label>Phone</label><input id="empPhone" type="tel" placeholder="Contact number"><label>Skills / qualifications</label><textarea id="empSkills" placeholder="Skills, licenses, training"></textarea><button onclick="saveEmployee()">Save team member</button><div id="empList"></div></div>`;
+ if(id==="inventory")b=`<div class="card"><h3>Inventory item catalogue</h3>
+ <label>Item / equipment name</label><input id="invName" placeholder="e.g. 620 W Trina Solar N-type module">
+ <label>SKU / model</label><input id="invSku" placeholder="SKU or model number">
+ <label>Category</label><select id="invCategory"><option>PV Module</option><option>Hybrid Inverter</option><option>Battery</option><option>Mounting</option><option>DC Protection</option><option>AC Protection</option><option>Cable & Wire</option><option>Electrical Accessory</option><option>Tools & PPE</option><option>Other</option></select>
+ <label>Unit</label><select id="invUnit"><option>pcs</option><option>set</option><option>meter</option><option>roll</option><option>box</option><option>lot</option></select>
+ <label>Supplier</label><select id="invSupplier"><option value="">Select supplier (optional)</option>${data.suppliers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+ <label>Unit purchase cost (₱)</label><input id="invCost" type="number" min="0" step="0.01" placeholder="0">
+ <label>Opening stock quantity</label><input id="invOpening" type="number" min="0" step="any" value="0">
+ <label>Minimum stock / reorder level</label><input id="invReorder" type="number" min="0" step="any" value="0">
+ <label>Storage location</label><input id="invLocation" placeholder="Warehouse / shelf / storage area">
+ <label>Serial / batch tracking note (optional)</label><input id="invSerial" placeholder="Serial number or batch reference">
+ <button onclick="saveInventoryItem()">Save inventory item</button><div id="inventoryList"></div></div>
+ <div class="card"><h3>Stock movement</h3>
+ <label>Inventory item</label><select id="txnItem"></select>
+ <label>Movement type</label><select id="txnType"><option value="IN">Stock In / Return</option><option value="OUT">Stock Out / Project Allocation</option></select>
+ <label>Quantity</label><input id="txnQty" type="number" min="0.01" step="any" placeholder="Quantity">
+ <label>Related project (optional)</label><select id="txnProject"><option value="">No project linked</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Reference / remarks</label><input id="txnNote" placeholder="Delivery receipt, issued to technician, etc.">
+ <button onclick="recordStockMovement()">Record stock movement</button><div id="stockHistory"></div></div>
+ <div class="card"><h3>Purchase order</h3>
+ <label>Supplier</label><select id="poSupplier"><option value="">Select supplier</option>${data.suppliers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select>
+ <label>Inventory item</label><select id="poItem"></select>
+ <label>Quantity ordered</label><input id="poQty" type="number" min="0.01" step="any" value="1">
+ <label>Unit cost (₱)</label><input id="poCost" type="number" min="0" step="0.01" placeholder="0">
+ <label>Expected delivery date</label><input id="poDate" type="date">
+ <label>Purchase order notes</label><textarea id="poNotes" placeholder="Payment terms, delivery instructions, etc."></textarea>
+ <button onclick="createPurchaseOrder()">Create purchase order</button><div id="purchaseOrderList"></div></div>
+ <div class="warning">Stock balances are local records. A purchase order does not increase stock until you mark it received. Confirm physical counts and supplier documents before receiving. Serial/batch details are notes only; individual serialized asset tracking is not yet enforced.</div>`;
+ if(id==="installation")b=`<div class="card"><h3>Create installation work order</h3>
+ <label>Project</label><select id="woProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.status||"")}</option>`).join("")}</select>
+ <label>Work order title</label><input id="woTitle" placeholder="e.g. 6 kW hybrid PV installation">
+ <label>Site address / location</label><input id="woAddress" placeholder="Installation site address">
+ <label>Scheduled start</label><input id="woStart" type="date">
+ <label>Scheduled completion</label><input id="woEnd" type="date">
+ <label>Team leader / assigned technicians</label><select id="woTechs" multiple size="5">${data.employees.map(e=>`<option value="${esc(e.id)}">${esc(e.name)} — ${esc(e.role||"")}</option>`).join("")}</select><p class="note">On desktop use Ctrl/Command to select multiple. On iPhone, use the selection control to choose team members.</p>
+ <label>Work scope / instructions</label><textarea id="woScope" placeholder="Mounting, module installation, inverter, battery, wiring, testing..."></textarea>
+ <button onclick="createWorkOrder()">Create work order</button></div>
+ <div class="card"><h3>Installation safety checklist</h3>
+ <p class="note">Complete and record checks for the selected work order. This checklist does not replace site-specific risk assessment, permits, training or applicable safety procedures.</p>
+ <label>Work order</label><select id="safeWorkOrder"></select>
+ <div id="safetyChecks">${["Pre-start toolbox talk and job hazard assessment completed","Technicians have appropriate training and authorization","PPE inspected and worn as required","Ladder / scaffold / roof access inspected and secured","Weather and roof conditions assessed; stop-work criteria understood","Fall protection and anchor points verified where required","Electrical sources identified; isolation and lockout/tagout plan confirmed","Test instruments and insulated tools inspected","Work area barricaded and public access controlled","Emergency plan, first aid and communication arrangements confirmed"].map((x,i)=>`<label class="checkline"><input type="checkbox" id="safety${i}"> ${x}</label>`).join("")}</div>
+ <button onclick="saveSafetyChecklist()">Save safety checklist</button><div id="safetyStatus"></div></div>
+ <div class="card"><h3>Progress update and site photos</h3>
+ <label>Work order</label><select id="logWorkOrder"></select>
+ <label>Progress status</label><select id="logStatus"><option>Not Started</option><option>In Progress</option><option>On Hold</option><option>Work Completed</option></select>
+ <label>Progress notes</label><textarea id="logNotes" placeholder="Work completed, issues, materials used, next steps..."></textarea>
+ <label>Site photos (optional)</label><input id="sitePhotos" type="file" accept="image/*" multiple>
+ <button onclick="saveInstallationLog()">Save progress update</button><div id="installationLogList"></div></div>
+ <div class="card"><h3>Commissioning record</h3>
+ <label>Project</label><select id="comProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Inverter make / model and serial number</label><input id="comInverter" placeholder="Make, model, serial">
+ <label>PV array polarity / open-circuit voltage results</label><input id="comPV" placeholder="Record measured values and test reference">
+ <label>Insulation resistance test result</label><input id="comIR" placeholder="Measured result, unit and test conditions">
+ <label>Grounding / bonding inspection result</label><input id="comGround" placeholder="Inspection and measurement result">
+ <label>Battery / BMS verification</label><input id="comBattery" placeholder="Battery voltage, BMS status, configuration">
+ <label>AC / grid / protection checks</label><textarea id="comAC" placeholder="Record measured values, protection checks and observations"></textarea>
+ <label>Functional test / inverter settings</label><textarea id="comFunctional" placeholder="Operating modes, alarms, test outcomes"></textarea>
+ <label>Commissioned by</label><input id="comBy" placeholder="Name of qualified / authorized person">
+ <label>Customer representative / acceptance name</label><input id="comCustomer" placeholder="Customer or authorized representative">
+ <label class="checkline"><input type="checkbox" id="comAccepted"> Customer acceptance / handover acknowledged</label>
+ <label>Outstanding defects / limitations</label><textarea id="comDefects" placeholder="List open items or write None"></textarea>
+ <button onclick="saveCommissioningRecord()">Save commissioning record</button><div id="commissioningList"></div></div>
+ <div class="warning">Commissioning records are documentation fields, not automatic proof of compliance. Only qualified and authorized personnel should perform and sign electrical tests. Record actual measured values; never enter assumed or simulated results as test results.</div>`;
+ if(id==="afterSales")b=`<div class="card"><h3>Solar monitoring readings</h3>
+ <p class="note">Enter actual readings from the inverter portal, data logger or meter. The app does not connect directly to inverter cloud APIs in this build.</p>
+ <label>Project</label><select id="monProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Reading date and time</label><input id="monDate" type="datetime-local">
+ <label>Daily PV energy (kWh)</label><input id="monPV" type="number" min="0" step="0.01">
+ <label>Total energy (kWh), if available</label><input id="monTotal" type="number" min="0" step="0.01">
+ <label>Battery state of charge (%)</label><input id="monSOC" type="number" min="0" max="100" step="0.1">
+ <label>Grid import (kWh)</label><input id="monImport" type="number" min="0" step="0.01">
+ <label>Grid export (kWh)</label><input id="monExport" type="number" min="0" step="0.01">
+ <label>Load energy (kWh)</label><input id="monLoad" type="number" min="0" step="0.01">
+ <label>Inverter status / alarms</label><input id="monStatus" placeholder="Normal / alarm code / offline">
+ <label>Source / meter reference</label><input id="monSource" placeholder="Inverter app, meter, logger, manual">
+ <button onclick="saveMonitoringReading()">Save actual reading</button><div id="monitoringSummary"></div><div id="monitoringHistory"></div></div>
+ <div class="card"><h3>Warranty register</h3>
+ <label>Project</label><select id="warProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Equipment / component</label><input id="warEquipment" placeholder="Inverter, battery, PV module, etc.">
+ <label>Brand / model / serial number</label><input id="warSerial" placeholder="Manufacturer, model and serial">
+ <label>Supplier / installer / warranty provider</label><input id="warProvider" placeholder="Company name">
+ <label>Warranty start</label><input id="warStart" type="date">
+ <label>Warranty end</label><input id="warEnd" type="date">
+ <label>Warranty terms / exclusions / claim contact</label><textarea id="warTerms" placeholder="Keep warranty documents and proof of purchase separately."></textarea>
+ <button onclick="saveWarranty()">Save warranty record</button><div id="warrantyList"></div></div>
+ <div class="card"><h3>Preventive maintenance schedule</h3>
+ <label>Project</label><select id="maintProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Maintenance task</label><input id="maintTask" placeholder="e.g. Visual inspection and module cleaning assessment">
+ <label>Due date</label><input id="maintDue" type="date">
+ <label>Assigned technician</label><select id="maintTech"><option value="">Not assigned</option>${data.employees.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}</select>
+ <label>Frequency</label><select id="maintFrequency"><option>One-time</option><option>Monthly</option><option>Quarterly</option><option>Semi-annual</option><option>Annual</option></select>
+ <label>Notes / recommended procedure</label><textarea id="maintNotes" placeholder="Follow manufacturer maintenance instructions and safe work procedures."></textarea>
+ <button onclick="saveMaintenanceTask()">Schedule maintenance</button><div id="maintenanceList"></div></div>
+ <div class="card"><h3>Customer service request</h3>
+ <label>Project</label><select id="svcProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Customer</label><select id="svcCustomer"><option value="">Select customer</option>${data.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+ <label>Issue category</label><select id="svcCategory"><option>Performance / low generation</option><option>Inverter alarm / fault</option><option>Battery / BMS</option><option>Grid / electrical</option><option>Physical damage / weather</option><option>Warranty claim</option><option>Routine maintenance</option><option>Other</option></select>
+ <label>Priority</label><select id="svcPriority"><option>Normal</option><option>High</option><option>Urgent</option></select>
+ <label>Customer complaint / reported issue</label><textarea id="svcIssue" placeholder="Record the customer's description without assuming a diagnosis."></textarea>
+ <label>Service status</label><select id="svcStatus"><option>Open</option><option>Scheduled</option><option>In Progress</option><option>Waiting for Parts</option><option>Resolved</option><option>Closed</option></select>
+ <label>Assigned technician</label><select id="svcTech"><option value="">Not assigned</option>${data.employees.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}</select>
+ <label>Action taken / repair notes</label><textarea id="svcAction" placeholder="Record inspection, findings, repair and parts replaced."></textarea>
+ <button onclick="saveServiceRequest()">Save service request</button><div id="serviceList"></div></div>
+ <div class="warning">Monitoring values must be actual readings; no generation, SOC or inverter status is simulated. This build stores manual records only and does not yet integrate manufacturer APIs, automatic alarms, or background notifications. Do not attempt electrical repairs without qualified personnel and safe isolation procedures.</div>`;
+ if(id==="project360")b=`<div class="card"><h3>Project 360° – Integrated project record</h3>
+ <p class="note">Select a project to view its connected business, engineering, procurement, installation and after-sales records.</p>
+ <label>Project</label><select id="p360Project" onchange="renderProject360()"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <div id="project360Summary"><p class="note">Choose a project to load its overview.</p></div></div>
+ <div class="card"><h3>Customer handover record</h3>
+ <label>Project</label><select id="hoProject"><option value="">Select project</option>${data.projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+ <label>Handover date</label><input id="hoDate" type="date" value="${new Date().toISOString().slice(0,10)}">
+ <label>Customer / representative name</label><input id="hoCustomer" placeholder="Name of person receiving the system">
+ <label>System documents delivered</label><textarea id="hoDocs" placeholder="As-built drawings, equipment manuals, datasheets, warranties, test records, etc."></textarea>
+ <label>Operating and safety instructions discussed</label><textarea id="hoTraining" placeholder="Record topics explained to the customer."></textarea>
+ <label>Outstanding defects / limitations</label><textarea id="hoDefects" placeholder="Enter none if there are no outstanding items."></textarea>
+ <label>Customer acknowledgement (typed name only)</label><input id="hoAck" placeholder="Customer acknowledgement name">
+ <button onclick="saveHandover()">Save handover record</button><div id="handoverHistory"></div></div>
+ <div class="warning">Handover acknowledgement is a typed record, not a verified electronic signature or legal certification. Confirm commissioning completion, document accuracy and customer understanding before handover.</div>`;
  if(id==="academy")b=`<div class="card"><h3>PV Learning Center</h3>${["Solar PV fundamentals","Series and parallel panel connections","MPPT operation and string design","Hybrid inverter operating modes","LiFePO₄ battery basics and BMS","DC and AC protection principles","Grounding, bonding and electrical safety","System commissioning and maintenance"].map((x,i)=>`<details style="padding:12px 0;border-bottom:1px solid #dce5de"><summary><b>${x}</b></summary><p class="note">${["Photovoltaic modules convert sunlight into DC electricity. Array output varies with irradiance, temperature, shading and orientation.","Series connections increase voltage; parallel connections increase current. Check all module and inverter limits.","An MPPT tracks the operating point of a PV string. Confirm operating voltage and current ranges against the inverter datasheet.","Hybrid inverters coordinate PV, battery, grid and loads according to configuration and approved settings.","Battery usable energy depends on nominal voltage, capacity, permitted depth of discharge and BMS limits.","Protection design must consider fault current, voltage ratings, interrupting capacity and applicable standards.","Use approved grounding and bonding methods. Isolate sources and follow safe work procedures.","Commissioning includes inspection, polarity, insulation, grounding, settings and documented functional tests."][i]}</p></details>`).join("")}</div>`;
  $("moduleBody").innerHTML=b;
- if(id==="equipment")renderEquipment();if(id==="customers")renderCustomers();if(id==="suppliers")renderSuppliers();if(id==="team")renderEmployees();
+ if(id==="equipment")renderEquipment();if(id==="customers")renderCustomers();if(id==="suppliers")renderSuppliers();if(id==="team")renderEmployees();if(id==="inventory")renderInventory();if(id==="installation")renderInstallation();if(id==="afterSales")renderAfterSales();if(id==="project360"){renderProject360();renderHandoverHistory()}if(id==="quote"){addQuoteLine();renderQuoteHistory()}
 }
 function val(id){let x=parseFloat($(id).value);return Number.isFinite(x)?x:NaN}
 function showResult(html){$("out").innerHTML=html;$("out").classList.remove("hidden")}
@@ -551,7 +303,21 @@ function calcBattery(){let l=val("load"),h=val("hours"),v=val("voltage"),d=val("
 function calcInv(){let l=val("running"),s=val("surge");if(l<=0||s<0)return alert("Enter valid values.");let n=l*(1+s/100);showResult(`<strong>${(n/1000).toFixed(2)} kW</strong>Preliminary continuous rating target: ${(n/1000).toFixed(2)} kW`)}
 function calcRoof(){let rl=val("rl"),rw=val("rw"),pl=val("pl"),pw=val("pw");if([rl,rw,pl,pw].some(x=>x<=0))return alert("Enter positive dimensions.");let a=Math.floor(rl/pl)*Math.floor(rw/pw),b=Math.floor(rl/pw)*Math.floor(rw/pl);showResult(`<strong>${Math.max(a,b)} panels (geometric estimate)</strong>Arrangement A: ${a}<br>Rotated arrangement: ${b}`)}
 function calcDrop(){let i=val("amps"),l=val("length"),a=val("area"),v=val("volt"),rho=val("metal");if(i<=0||l<=0||a<=0||v<=0)return alert("Enter valid values.");let vd=2*l*i*rho/a,p=vd/v*100;showResult(`<strong>${vd.toFixed(2)} V drop</strong>Approximate voltage drop: ${p.toFixed(2)}%<br>Receiving voltage estimate: ${(v-vd).toFixed(2)} V`)}
-function calcQuote(){let e=val("equipCost"),l=val("laborCost"),t=val("transportCost"),m=val("quoteMarkup");if([e,l,t,m].some(x=>x<0||!Number.isFinite(x)))return alert("Enter valid non-negative values.");let total=e*(1+m/100)+l+t;data.quotes.push({date:new Date().toISOString(),equipment:e,labor:l,transport:t,markup:m,total});persist();showResult(`<strong>${money(total)}</strong>Equipment with markup: ${money(e*(1+m/100))}<br>Labor: ${money(l)}<br>Transportation: ${money(t)}`)}
+let quoteLineCount=0;
+function addQuoteLine(){const host=$("quoteLines");if(!host)return;const id=++quoteLineCount;const row=document.createElement("div");row.className="card";row.style.margin="10px 0";row.innerHTML=`<h3>Line item ${id}</h3><label>Category</label><select class="ql-category"><option>Equipment</option><option>Labor</option><option>Transportation</option><option>Service</option><option>Other</option></select><label>Description</label><input class="ql-desc" placeholder="e.g. 620 W N-type PV module"><label>Quantity</label><input class="ql-qty" type="number" min="0.01" step="any" value="1"><label>Unit cost (₱)</label><input class="ql-cost" type="number" min="0" step="0.01" placeholder="0"><button class="secondary" onclick="this.parentElement.remove();calculateQuoteTotal()">Remove line</button>`;host.appendChild(row);row.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",calculateQuoteTotal));calculateQuoteTotal()}
+function collectQuote(){const lines=[...document.querySelectorAll("#quoteLines .card")].map(r=>({category:r.querySelector(".ql-category").value,description:r.querySelector(".ql-desc").value.trim(),quantity:Number(r.querySelector(".ql-qty").value),unitCost:Number(r.querySelector(".ql-cost").value)}));if(!lines.length||lines.some(x=>!x.description||!(x.quantity>0)||!(x.unitCost>=0)||!Number.isFinite(x.unitCost)))throw Error("Complete each line description, quantity and unit cost.");const markup=Number($("qMarkup").value),discount=Number($("qDiscount").value||0);if(!(markup>=0)||!(discount>=0)||!Number.isFinite(markup+discount))throw Error("Enter valid markup and discount.");const raw=lines.reduce((s,x)=>s+x.quantity*x.unitCost,0),equip=lines.filter(x=>x.category==="Equipment").reduce((s,x)=>s+x.quantity*x.unitCost,0),markupValue=equip*markup/100,subtotal=raw+markupValue;if(discount>subtotal)throw Error("Discount cannot exceed subtotal.");return {customerId:$("qCustomer").value,projectId:$("qProject").value,date:$("qDate").value,validityDays:Number($("qValidity").value||15),markup,discount,lines,raw,equipmentMarkup:markupValue,subtotal,total:subtotal-discount,terms:$("qTerms").value,scope:$("qScope").value,exclusions:$("qExclusions").value}}
+function calculateQuoteTotal(){try{const q=collectQuote();$("quoteTotal").innerHTML=`Equipment markup: ${money(q.equipmentMarkup)}<br>Subtotal: ${money(q.subtotal)}<br>Discount: ${money(q.discount)}<strong>${money(q.total)}</strong>`}catch(e){if($("quoteTotal"))$("quoteTotal").textContent=e.message}}
+function quoteNumber(){return "LR-Q-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+String(data.quotes.length+1).padStart(3,"0")}
+function saveFullQuote(){let q;try{q=collectQuote()}catch(e){return alert(e.message)}if(!q.customerId)return alert("Select a customer first.");const customer=data.customers.find(c=>c.id===q.customerId);if(!customer)return alert("Customer record not found.");q.id=makeId();q.number=quoteNumber();q.customerName=customer.name;q.projectName=data.projects.find(p=>p.id===q.projectId)?.name||"";q.createdAt=new Date().toISOString();q.status="Draft";data.quotes.push(q);persist();renderQuoteHistory();alert("Quotation saved locally: "+q.number)}
+function renderQuoteHistory(){const el=$("quoteHistory");if(!el)return;el.innerHTML='<h3>Saved quotation history</h3>'+ (data.quotes.length?[...data.quotes].reverse().map(q=>`<div class="row"><div><b>${esc(q.number||"Legacy quotation")}</b><br><span class="note">${esc(q.customerName||"Customer") } · ${esc(q.date||"")} · ${money(Number(q.total||0))}</span></div><button class="secondary" onclick="printSavedQuote('${esc(q.id)}')">Print</button></div>`).join(""):"<p class=note>No quotations saved yet.</p>")}
+function quoteHTML(q){const c=data.customers.find(x=>x.id===q.customerId);return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(q.number||"Quotation")}</title><style>body{font:14px Arial,sans-serif;color:#17231d;margin:32px}h1{color:#102d25}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}.right{text-align:right}.muted{color:#667}.total{font-size:20px;font-weight:bold}.sign{margin-top:70px;display:flex;justify-content:space-between}@media print{button{display:none}}</style></head><body><h1>${esc(data.settings.business||"LiRod Solar Power")}</h1><p>PRELIMINARY QUOTATION</p><h2>${esc(q.number||"Quotation")}</h2><p><b>Customer:</b> ${esc(q.customerName||c?.name||"")}<br><b>Project:</b> ${esc(q.projectName||"")}<br><b>Date:</b> ${esc(q.date||"")}<br><b>Validity:</b> ${q.validityDays||15} days</p><table><thead><tr><th>Category</th><th>Description</th><th class="right">Qty</th><th class="right">Unit cost</th><th class="right">Line total</th></tr></thead><tbody>${(q.lines||[]).map(x=>`<tr><td>${esc(x.category)}</td><td>${esc(x.description)}</td><td class="right">${x.quantity}</td><td class="right">${money(x.unitCost)}</td><td class="right">${money(x.quantity*x.unitCost)}</td></tr>`).join("")}</tbody></table><p class="right">Equipment markup (${q.markup}%): ${money(q.equipmentMarkup||0)}<br>Subtotal: ${money(q.subtotal||q.total||0)}<br>Discount: ${money(q.discount||0)}</p><p class="right total">TOTAL: ${money(q.total||0)}</p><p><b>Payment terms</b><br>${esc(q.terms||"")}</p><p><b>Scope / inclusions</b><br>${esc(q.scope||"")}</p><p><b>Exclusions / notes</b><br>${esc(q.exclusions||"")}</p><p class="muted">Tax is not included unless expressly stated. Final system design and equipment compatibility must be separately verified.</p><div class="sign"><div>________________________<br>Prepared by</div><div>________________________<br>Customer acceptance</div></div><button onclick="window.print()">Print / Save as PDF</button></body></html>`}
+function previewFullQuote(){let q;try{q=collectQuote()}catch(e){return alert(e.message)}q.customerName=data.customers.find(c=>c.id===q.customerId)?.name||"Unselected customer";q.projectName=data.projects.find(p=>p.id===q.projectId)?.name||"";q.number="PREVIEW";let w=window.open("","_blank");if(!w)return alert("Allow pop-ups to preview or print the quotation.");w.document.write(quoteHTML(q));w.document.close()}
+function printSavedQuote(id){const q=data.quotes.find(x=>x.id===id);if(!q)return alert("Quotation not found.");let w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print.");w.document.write(quoteHTML(q));w.document.close()}
+function runEngineeringPlus(){const load=val("epLoad"),hours=val("epHours"),voltage=val("epVoltage"),dod=val("epDod")/100,eff=val("epEff")/100,ah=val("epAh");if(load<=0||hours<=0||voltage<=0||dod<=0||dod>1||eff<=0||eff>1||(!Number.isNaN(ah)&&ah<=0))return alert("Enter valid battery values; DoD and efficiency must be 1–100%.");const delivered=load*hours/1000,nominal=delivered/(dod*eff),requiredAh=nominal*1000/voltage,dcCurrent=load/(voltage*eff);let msg=`<div class="result"><strong>${nominal.toFixed(2)} kWh estimated nominal battery energy</strong>Required capacity estimate: ${requiredAh.toFixed(1)} Ah at ${voltage} V<br>Energy delivered to loads: ${delivered.toFixed(2)} kWh<br>Estimated DC current at stated load: ${dcCurrent.toFixed(1)} A`;if(Number.isFinite(ah))msg+=`<br>Entered bank energy: ${(voltage*ah/1000).toFixed(2)} kWh nominal`;msg+=`</div><div class="warning">Check BMS continuous/peak current, battery series/parallel limits, charge current, temperature derating, inverter battery voltage window, cable and fuse requirements, and reserve margin. This estimate does not validate a battery model or bank configuration.</div>`;$("epBatteryOutput").innerHTML=msg;data.engineeringDesigns=data.engineeringDesigns||[];data.engineeringDesigns.push({id:makeId(),type:"battery-screen",loadW:load,backupHours:hours,voltage,dodPercent:dod*100,efficiencyPercent:eff,estimatedKWh:nominal,estimatedAh:requiredAh,dcCurrentA:dcCurrent,createdAt:new Date().toISOString()});persist()}
+function calculateCableScreen(){const I=val("epCableCurrent"),L=val("epCableLength"),A=val("epCableArea"),V=val("epCableVoltage"),amp=val("epCableAmpacity"),limit=val("epDropLimit"),rho=val("epMetal");if(I<=0||L<0||A<=0||V<=0||amp<=0||limit<=0||!Number.isFinite(rho))return alert("Enter positive current, area, voltage, verified ampacity and voltage-drop limit; length may be zero.");const drop=2*L*I*rho/A,pct=drop/V*100,ampOK=I<=amp,dropOK=pct<=limit;$("epCableOutput").innerHTML=`<div class="result"><strong>${pct.toFixed(2)}% estimated voltage drop</strong>Estimated drop: ${drop.toFixed(3)} V<br>Receiving-end voltage estimate: ${(V-drop).toFixed(2)} V<br>Entered ampacity: ${amp.toFixed(1)} A — ${ampOK?"current does not exceed entered ampacity":"current EXCEEDS entered ampacity"}<br>Entered drop limit: ${limit.toFixed(2)}% — ${dropOK?"within entered limit":"above entered limit"}</div><div class="warning">Screening only. Verify actual conductor operating temperature, installation method, grouping, ambient correction, AC reactance where relevant, terminal limits, short-circuit withstand and applicable code tables. Do not use this result alone to select or install a cable.</div>`;data.engineeringDesigns=data.engineeringDesigns||[];data.engineeringDesigns.push({id:makeId(),type:"cable-screen",currentA:I,lengthM:L,areaMm2:A,voltageV:V,ampacityA:amp,dropLimitPercent:limit,material:rho===0.0175?"Copper":"Aluminium",dropV:drop,dropPercent:pct,ampacityEnteredPass:ampOK,dropEnteredLimitPass:dropOK,createdAt:new Date().toISOString()});persist()}
+function reviewProtectionRecord(){const type=$("epDeviceType").value.trim(),current=val("epDeviceCurrent"),voltage=val("epDeviceVoltage"),fault=val("epFault"),interrupt=val("epInterrupt"),dc=$("epDCRated").checked;if(!type||current<=0||voltage<=0||fault<0||interrupt<=0)return alert("Enter device description and valid datasheet/fault values.");const issues=[];if(interrupt<fault)issues.push("FAIL: Entered interrupt rating is below entered available fault current.");if(!dc)issues.push("VERIFY: DC rating not confirmed. Do not assume an AC-rated device is suitable for DC.");if(voltage<=0)issues.push("Verify voltage rating.");if(!issues.length)issues.push("No issue detected from entered fields; this does not establish device suitability or coordination.");$("epProtectionOutput").innerHTML=`<div class="result"><strong>${issues.some(x=>x.startsWith("FAIL"))?"REVIEW REQUIRED":"DATASHEET REVIEW"}</strong>${issues.map(esc).join("<br>")}<br>Device: ${esc(type)} · ${current} A · ${voltage} V<br>Interrupt rating: ${interrupt} A · Entered fault current: ${fault} A</div>`;data.engineeringDesigns=data.engineeringDesigns||[];data.engineeringDesigns.push({id:makeId(),type:"protection-review",deviceType:type,ratedCurrentA:current,ratedVoltageV:voltage,availableFaultA:fault,interruptRatingA:interrupt,dcRatedConfirmed:dc,createdAt:new Date().toISOString()});persist()}
+function calculatePVString(){const ids=["mVoc","mVmp","mIsc","mImp","modsSeries","parallelStrings","minTemp","vocCoeff","invMaxV","mpptMin","mpptMax","mpptCurrent","invMaxIsc"],v={};ids.forEach(k=>v[k]=Number($(k).value));if(ids.some(k=>!Number.isFinite(v[k]))||["mVoc","mVmp","mIsc","mImp","modsSeries","parallelStrings","invMaxV","mpptMin","mpptMax","mpptCurrent","invMaxIsc"].some(k=>v[k]<=0)||v.vocCoeff<0||v.mpptMax<=v.mpptMin)return alert("Check all PV and inverter values.");const coldVoc=v.mVoc*(1+(v.vocCoeff/100)*Math.max(0,25-v.minTemp));const stringVoc=coldVoc*v.modsSeries,stringVmp=v.mVmp*v.modsSeries,arrayImp=v.mImp*v.parallelStrings,arrayIsc=v.mIsc*v.parallelStrings;let checks=[];if(stringVoc>=v.invMaxV)checks.push("FAIL: Cold-corrected string Voc reaches/exceeds inverter maximum DC voltage.");if(stringVmp<v.mpptMin||stringVmp>v.mpptMax)checks.push("WARNING: Estimated string Vmp is outside the MPPT operating window.");if(arrayImp>v.mpptCurrent)checks.push("WARNING: Parallel-string Imp sum exceeds entered maximum MPPT operating input current.");if(arrayIsc>v.invMaxIsc)checks.push("FAIL: Array Isc sum exceeds entered maximum permitted PV Isc.");if(!checks.length)checks.push("No limit violation detected by these simplified checks. This is not proof of design compliance.");const panelCount=v.modsSeries*v.parallelStrings;const status=checks.some(x=>x.startsWith("FAIL"))?"REVIEW REQUIRED":"PRELIMINARY SCREEN";$("engineeringOutput").innerHTML=`<div class="result"><strong>${status}</strong>Cold-corrected module Voc: ${coldVoc.toFixed(2)} V<br>String Voc (cold): ${stringVoc.toFixed(2)} V<br>String Vmp estimate: ${stringVmp.toFixed(2)} V<br>Array operating Imp sum: ${arrayImp.toFixed(2)} A<br>Array Isc arithmetic sum: ${arrayIsc.toFixed(2)} A<br>Total modules: ${panelCount}</div><div class="warning">${checks.map(esc).join("<br>")}</div><h3>Conceptual single-line diagram</h3><svg viewBox="0 0 340 410" width="100%" role="img" aria-label="Conceptual PV single line diagram"><g fill="#eaf1eb" stroke="#244b3b" stroke-width="2"><rect x="95" y="10" width="150" height="48" rx="8"/><rect x="95" y="91" width="150" height="48" rx="8"/><rect x="95" y="172" width="150" height="48" rx="8"/><rect x="95" y="253" width="150" height="48" rx="8"/></g><g stroke="#244b3b" stroke-width="3" fill="none"><path d="M170 58V91M170 139V172M170 220V253"/><path d="M162 83l8 8 8-8M162 164l8 8 8-8M162 245l8 8 8-8"/></g><g fill="#102d25" font-size="12" text-anchor="middle"><text x="170" y="30">PV MODULE STRINGS</text><text x="170" y="46">${panelCount} modules (entered)</text><text x="170" y="111">DC ISOLATOR / SPD</text><text x="170" y="127">Conceptual protection stage</text><text x="170" y="192">HYBRID INVERTER</text><text x="170" y="208">Model limits to verify</text><text x="170" y="273">AC DISTRIBUTION</text><text x="170" y="289">Loads / Grid connection</text><text x="170" y="340">Battery, grounding, cable sizes,</text><text x="170" y="357">breakers and protection coordination</text><text x="170" y="374">NOT DRAWN / NOT VERIFIED</text></g></svg><p class="note">This graphic is an explanatory block diagram only; it is not a construction SLD.</p>`;}
+function generateRoofDesign(){const L=Number($("rdLength").value),W=Number($("rdWidth").value),S=Number($("rdSetback").value),PL=Number($("rdPanelLong").value),PW=Number($("rdPanelShort").value),G=Number($("rdGap").value),ori=$("rdOrientation").value;if([L,W,PL,PW].some(x=>!(x>0))||S<0||G<0||L<=2*S||W<=2*S)return alert("Enter valid roof, panel and setback dimensions.");function fit(a,b){const cols=Math.floor((L-2*S+G)/(a+G)),rows=Math.floor((W-2*S+G)/(b+G));return {cols,rows,count:Math.max(0,cols)*Math.max(0,rows),a,b}}let p=fit(PW,PL),land=fit(PL,PW),chosen=ori==="portrait"?p:ori==="landscape"?land:(p.count>=land.count?p:land);const cellW=700/chosen.cols,cellH=340/chosen.rows;if(!chosen.count)return alert("No panels fit with the current dimensions and setbacks.");let rects="";for(let r=0;r<chosen.rows;r++)for(let c=0;c<chosen.cols;c++)rects+=`<rect x="${c*cellW+2}" y="${r*cellH+2}" width="${Math.max(1,cellW-4)}" height="${Math.max(1,cellH-4)}" rx="3" fill="#315f4a" stroke="#d6a52c"/>`;const saved={id:makeId(),type:"roof-layout",length:L,width:W,setback:S,panelLong:PL,panelShort:PW,gap:G,orientation:chosen===p?"Portrait":"Landscape",rows:chosen.rows,columns:chosen.cols,count:chosen.count,pitch:Number($("rdPitch").value||0),createdAt:new Date().toISOString()};data.engineeringDesigns=data.engineeringDesigns||[];data.engineeringDesigns.push(saved);persist();const iso=`<svg viewBox="0 0 360 220" width="100%"><polygon points="40,70 230,20 320,75 130,130" fill="#dce8df" stroke="#244b3b" stroke-width="3"/><polygon points="40,70 130,130 130,190 40,130" fill="#b9cbbd" stroke="#244b3b"/><polygon points="130,130 320,75 320,135 130,190" fill="#9eb7a5" stroke="#244b3b"/>${Array.from({length:Math.min(chosen.count,12)},(_,i)=>`<polygon points="${55+i%4*43},${70+Math.floor(i/4)*22} ${90+i%4*43},${64+Math.floor(i/4)*22} ${111+i%4*43},${78+Math.floor(i/4)*22} ${76+i%4*43},${85+Math.floor(i/4)*22}" fill="#315f4a" stroke="#d6a52c"/>`).join("")}</svg>`;$("roofDesignOutput").innerHTML=`<div class="result"><strong>${chosen.count} panels fit (geometric estimate)</strong>${chosen.rows} rows × ${chosen.cols} columns<br>Orientation: ${saved.orientation}<br>Panel count only; enter the actual module wattage in your project BOM to determine array kWp.</div><h3>2D top view</h3><svg viewBox="0 0 704 344" width="100%" style="background:#f4f6f3;border:1px solid #ccd8cf"><rect x="1" y="1" width="702" height="342" fill="#edf3ee" stroke="#244b3b" stroke-width="2"/>${rects}</svg><h3>Isometric-style preview</h3>${iso}<p class="note">Saved locally as design ${esc(saved.id)}. Edit dimensions and regenerate to create another revision.</p>`;}
 function saveProject(){let customerId=$("pCustomer").value,n=$("pName").value.trim(),s=parseFloat($("pSize").value);if(!customerId||!n)return alert("Select a customer and enter a project name.");let customer=data.customers.find(x=>x.id===customerId);data.projects.push({id:makeId(),customerId,customer:customer.name,name:n,size:Number.isFinite(s)?s:null,address:$("pAddress").value,status:$("pStatus").value,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});persist();$("pCustomer").value=$("pName").value=$("pSize").value=$("pAddress").value="";renderProjects();alert("Project saved and linked to customer.")}
 function renderProjects(){let select=$("pCustomer");if(select){let current=select.value;select.innerHTML='<option value="">Select existing customer</option>'+data.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");if(data.customers.some(c=>c.id===current))select.value=current}$("projectList").innerHTML=data.projects.length?data.projects.map((p,i)=>{let c=data.customers.find(x=>x.id===p.customerId);return `<div class="row"><div><b>${esc(p.name)}</b><br><span class="note">${esc(c?.name||p.customer||"Unlinked customer")} · ${p.size??"—"} kW · ${esc(p.status||"Lead")}<br>${esc(p.address||"")}</span></div><button class="secondary" onclick="deleteProject(${i})">Delete</button></div>`}).join(""):"No projects saved yet."}
 function deleteProject(i){if(confirm("Delete this project?")){data.projects.splice(i,1);persist();renderProjects()}}
@@ -564,6 +330,218 @@ function saveSupplier(){let n=$("supName").value.trim();if(!n)return alert("Ente
 function renderSuppliers(){let el=$("supList");if(el)el.innerHTML=data.suppliers.map(x=>`<div class="row"><div><b>${esc(x.name)}</b><br><span class="note">${esc(x.contact)} · ${esc(x.phone)} · ${esc(x.email)}<br>${esc(x.address)}</span></div></div>`).join("")||"No suppliers saved yet."}
 function saveEmployee(){let n=$("empName").value.trim();if(!n)return alert("Enter employee name.");data.employees.push({id:makeId(),name:n,role:$("empRole").value,phone:$("empPhone").value,skills:$("empSkills").value,status:"Active",createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});persist();renderEmployees();alert("Team member saved.")}
 function renderEmployees(){let el=$("empList");if(el)el.innerHTML=data.employees.map(x=>`<div class="row"><div><b>${esc(x.name)}</b><br><span class="note">${esc(x.role)} · ${esc(x.phone)}<br>${esc(x.skills)}</span></div></div>`).join("")||"No team members saved yet."}
+function inventoryItemById(id){return (data.inventory||[]).find(x=>x.id===id)}
+function renderInventory(){
+ data.inventory=data.inventory||[];data.stockTransactions=data.stockTransactions||[];data.purchaseOrders=data.purchaseOrders||[];
+ const itemOptions=data.inventory.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${Number(x.stock||0)} ${esc(x.unit||"pcs")} available</option>`).join("");
+ ["txnItem","poItem"].forEach(id=>{let el=$(id);if(el){let old=el.value;el.innerHTML='<option value="">Select inventory item</option>'+itemOptions;if(data.inventory.some(x=>x.id===old))el.value=old}});
+ const list=$("inventoryList");
+ if(list)list.innerHTML=data.inventory.length?'<h3>Current stock</h3>'+data.inventory.map((x,i)=>{
+  const supplier=data.suppliers.find(s=>s.id===x.supplierId),low=Number(x.stock||0)<=Number(x.reorder||0);
+  return `<div class="row"><div><b>${esc(x.name)}</b><br><span class="note">${esc(x.sku||"No SKU")} · ${esc(x.category)} · ${money(Number(x.cost||0))}/${esc(x.unit||"pcs")}<br>Stock: <b>${Number(x.stock||0)} ${esc(x.unit||"pcs")}</b> · Reorder at ${Number(x.reorder||0)}<br>${esc(supplier?.name||"No supplier")} · ${esc(x.location||"No location")}${x.serialNote?"<br>Ref: "+esc(x.serialNote):""}</span>${low?'<div class="warning">Low stock / reorder threshold reached</div>':""}</div><button class="secondary" onclick="editInventoryItem(${i})">Edit</button></div>`;
+ }).join(""):"No inventory items saved.";
+ const hist=$("stockHistory");
+ if(hist)hist.innerHTML='<h3>Recent stock movements</h3>'+(data.stockTransactions.slice().reverse().slice(0,15).map(t=>{let it=inventoryItemById(t.itemId),pr=data.projects.find(p=>p.id===t.projectId);return `<div class="row"><div><b>${t.type==="IN"?"+":"−"}${Number(t.qty)} ${esc(it?.unit||"pcs")} · ${esc(it?.name||"Deleted item")}</b><br><span class="note">${new Date(t.date).toLocaleString()} · ${esc(pr?.name||"No project")}<br>${esc(t.note||"")}</span></div></div>`}).join("")||'<p class="note">No movements recorded.</p>');
+ const po=$("purchaseOrderList");
+ if(po)po.innerHTML='<h3>Purchase order history</h3>'+(data.purchaseOrders.slice().reverse().map(p=>{let s=data.suppliers.find(x=>x.id===p.supplierId),it=inventoryItemById(p.itemId);return `<div class="row"><div><b>${esc(p.number)} · ${esc(p.status)}</b><br><span class="note">${esc(s?.name||"Supplier removed")} · ${esc(it?.name||"Item removed")}<br>${p.qty} × ${money(Number(p.unitCost||0))} = ${money(Number(p.qty||0)*Number(p.unitCost||0))}<br>Expected: ${esc(p.expectedDate||"Not set")}</span></div>${p.status!=="Received"?`<button onclick="receivePurchaseOrder('${esc(p.id)}')">Mark received</button>`:'<span class="pill">Received</span>'}</div>`}).join("")||'<p class="note">No purchase orders created.</p>');
+}
+function saveInventoryItem(){
+ const name=$("invName").value.trim(),cost=Number($("invCost").value),opening=Number($("invOpening").value||0),reorder=Number($("invReorder").value||0);
+ if(!name||!Number.isFinite(cost)||cost<0||!Number.isFinite(opening)||opening<0||!Number.isFinite(reorder)||reorder<0)return alert("Enter a name and valid non-negative cost and stock values.");
+ const item={id:makeId(),name,sku:$("invSku").value.trim(),category:$("invCategory").value,unit:$("invUnit").value,supplierId:$("invSupplier").value,cost,stock:opening,reorder,location:$("invLocation").value.trim(),serialNote:$("invSerial").value.trim(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ data.inventory.push(item);
+ if(opening>0)data.stockTransactions.push({id:makeId(),itemId:item.id,type:"IN",qty:opening,note:"Opening stock",date:new Date().toISOString()});
+ persist();["invName","invSku","invCost","invLocation","invSerial"].forEach(id=>$(id).value="");$("invOpening").value="0";$("invReorder").value="0";renderInventory();alert("Inventory item saved.");
+}
+function editInventoryItem(i){
+ const x=data.inventory[i];if(!x)return;
+ const name=prompt("Item name",x.name);if(name===null)return;
+ const cost=prompt("Unit purchase cost (₱)",x.cost);if(cost===null)return;
+ const reorder=prompt("Minimum stock / reorder level",x.reorder);if(reorder===null)return;
+ if(!name.trim()||!Number.isFinite(Number(cost))||Number(cost)<0||!Number.isFinite(Number(reorder))||Number(reorder)<0)return alert("Invalid item details.");
+ x.name=name.trim();x.cost=Number(cost);x.reorder=Number(reorder);x.updatedAt=new Date().toISOString();persist();renderInventory();
+}
+function recordStockMovement(){
+ const item=inventoryItemById($("txnItem").value),type=$("txnType").value,qty=Number($("txnQty").value);
+ if(!item||!Number.isFinite(qty)||qty<=0)return alert("Select an item and enter a positive quantity.");
+ if(type==="OUT"&&qty>Number(item.stock||0))return alert("Insufficient stock. Available: "+Number(item.stock||0)+" "+item.unit);
+ if(type==="OUT"&&!confirm("Confirm stock issue / allocation? This will reduce on-hand stock."))return;
+ item.stock=Number(item.stock||0)+(type==="IN"?qty:-qty);item.updatedAt=new Date().toISOString();
+ data.stockTransactions.push({id:makeId(),itemId:item.id,type,qty,projectId:$("txnProject").value,note:$("txnNote").value.trim(),date:new Date().toISOString()});
+ persist();$("txnQty").value="";$("txnNote").value="";renderInventory();alert("Stock movement recorded.");
+}
+function createPurchaseOrder(){
+ const supplierId=$("poSupplier").value,item=inventoryItemById($("poItem").value),qty=Number($("poQty").value),unitCost=Number($("poCost").value);
+ if(!supplierId||!item||!Number.isFinite(qty)||qty<=0||!Number.isFinite(unitCost)||unitCost<0)return alert("Select a supplier and item; enter valid quantity and cost.");
+ const p={id:makeId(),number:"LR-PO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+String(data.purchaseOrders.length+1).padStart(3,"0"),supplierId,itemId:item.id,qty,unitCost,expectedDate:$("poDate").value,notes:$("poNotes").value.trim(),status:"Ordered",createdAt:new Date().toISOString()};
+ data.purchaseOrders.push(p);persist();$("poNotes").value="";renderInventory();alert("Purchase order created: "+p.number+". Stock will update only after receipt.");
+}
+function receivePurchaseOrder(id){
+ const p=data.purchaseOrders.find(x=>x.id===id);if(!p||p.status==="Received")return;
+ if(!confirm("Confirm physical receipt of "+p.qty+" units? This will add them to inventory."))return;
+ const item=inventoryItemById(p.itemId);if(!item)return alert("The linked inventory item no longer exists.");
+ item.stock=Number(item.stock||0)+Number(p.qty);item.cost=Number(p.unitCost);item.updatedAt=new Date().toISOString();
+ p.status="Received";p.receivedAt=new Date().toISOString();
+ data.stockTransactions.push({id:makeId(),itemId:item.id,type:"IN",qty:Number(p.qty),note:"Received "+p.number,date:new Date().toISOString()});
+ persist();renderInventory();alert("Purchase order marked received and stock updated.");
+}
+function workOrderById(id){return (data.workOrders||[]).find(w=>w.id===id)}
+function renderInstallation(){
+ data.workOrders=data.workOrders||[];data.installationLogs=data.installationLogs||[];data.commissioningRecords=data.commissioningRecords||[];
+ const opts=data.workOrders.map(w=>`<option value="${esc(w.id)}">${esc(w.number)} · ${esc(w.title)}</option>`).join("");
+ ["safeWorkOrder","logWorkOrder"].forEach(id=>{let el=$(id);if(el){let old=el.value;el.innerHTML='<option value="">Select work order</option>'+opts;if(data.workOrders.some(w=>w.id===old))el.value=old}});
+ const safety=$("safetyStatus");if(safety){let w=workOrderById($("safeWorkOrder")?.value);safety.innerHTML=w?`<p class="note">Saved safety checklist: ${(w.safetyChecks||[]).filter(Boolean).length}/10 checks recorded as complete.</p>`:"Select a work order to view its saved checklist."}
+ const logs=$("installationLogList");
+ if(logs)logs.innerHTML='<h4>Recent progress updates</h4>'+(data.installationLogs.slice().reverse().slice(0,12).map(l=>{let w=workOrderById(l.workOrderId);return `<div class="row"><div><b>${esc(w?.number||"Work order")} · ${esc(l.status)}</b><br><span class="note">${new Date(l.date).toLocaleString()} · ${esc(l.notes||"")}<br>${(l.photos||[]).length} site photo(s) attached</span>${(l.photos||[]).map(p=>`<img src="${p.data}" alt="${esc(p.name)}" style="max-width:100%;max-height:180px;border-radius:8px;margin:5px">`).join("")}</div></div>`}).join("")||'<p class="note">No progress updates yet.</p>');
+ const list=$("commissioningList");
+ if(list)list.innerHTML='<h4>Saved commissioning records</h4>'+(data.commissioningRecords.slice().reverse().map(c=>{let p=data.projects.find(x=>x.id===c.projectId);return `<div class="row"><div><b>${esc(p?.name||"Project")} · ${esc(c.inverter||"Inverter not specified")}</b><br><span class="note">${new Date(c.date).toLocaleString()} · Commissioned by: ${esc(c.commissionedBy||"Not specified")}<br>Customer acceptance: ${c.accepted?"Acknowledged":"Not acknowledged"}<br>Outstanding items: ${esc(c.defects||"Not recorded")}</span></div></div>`}).join("")||'<p class="note">No commissioning records saved.</p>');
+}
+function createWorkOrder(){
+ const projectId=$("woProject").value,title=$("woTitle").value.trim();
+ if(!projectId||!title)return alert("Select a project and enter a work order title.");
+ const start=$("woStart").value,end=$("woEnd").value;
+ if(start&&end&&end<start)return alert("Completion date cannot be earlier than the start date.");
+ const techs=[...$("woTechs").selectedOptions].map(o=>o.value);
+ const w={id:makeId(),number:"LR-WO-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+String(data.workOrders.length+1).padStart(3,"0"),projectId,title,address:$("woAddress").value.trim(),startDate:start,endDate:end,technicianIds:techs,scope:$("woScope").value.trim(),status:"Not Started",safetyChecks:[],createdAt:new Date().toISOString()};
+ data.workOrders.push(w);persist();$("woTitle").value="";$("woAddress").value="";$("woScope").value="";renderInstallation();alert("Work order created: "+w.number);
+}
+function saveSafetyChecklist(){
+ const w=workOrderById($("safeWorkOrder").value);if(!w)return alert("Select a work order.");
+ w.safetyChecks=Array.from({length:10},(_,i)=>$("safety"+i).checked);w.safetyCheckedAt=new Date().toISOString();w.safetyCheckedBy="User-entered checklist";
+ persist();renderInstallation();alert("Safety checklist saved. Ensure every check is physically verified before marking it complete.");
+}
+async function compressSitePhoto(file){
+ if(!file.type.startsWith("image/"))return null;
+ if(file.size>12*1024*1024)throw new Error(file.name+" is larger than 12 MB.");
+ const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)});
+ const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url});
+ const scale=Math.min(1,1200/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+ canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+ return {name:file.name,data:canvas.toDataURL("image/jpeg",0.72)};
+}
+async function saveInstallationLog(){
+ const w=workOrderById($("logWorkOrder").value);if(!w)return alert("Select a work order.");
+ const files=[...($("sitePhotos").files||[])];if(files.length>5)return alert("Attach no more than 5 photos per update.");
+ try{
+  const photos=[];for(const f of files){const p=await compressSitePhoto(f);if(p)photos.push(p)}
+  const status=$("logStatus").value,notes=$("logNotes").value.trim();
+  const log={id:makeId(),workOrderId:w.id,status,notes,photos,date:new Date().toISOString()};
+  data.installationLogs.push(log);w.status=status;w.updatedAt=new Date().toISOString();
+  const project=data.projects.find(p=>p.id===w.projectId);if(project&&status==="Work Completed")project.status="Installation Completed";else if(project&&status==="In Progress")project.status="Installation In Progress";
+  persist();$("logNotes").value="";$("sitePhotos").value="";renderInstallation();alert("Progress update saved.");
+ }catch(e){alert("Could not save photo(s): "+(e.message||e))}
+}
+function saveCommissioningRecord(){
+ const projectId=$("comProject").value;if(!projectId)return alert("Select a project.");
+ const commissionedBy=$("comBy").value.trim();if(!commissionedBy)return alert("Enter the name of the person recording / performing commissioning.");
+ const c={id:makeId(),projectId,inverter:$("comInverter").value.trim(),pvResults:$("comPV").value.trim(),insulation:$("comIR").value.trim(),grounding:$("comGround").value.trim(),battery:$("comBattery").value.trim(),acChecks:$("comAC").value.trim(),functional:$("comFunctional").value.trim(),commissionedBy,customer:$("comCustomer").value.trim(),accepted:$("comAccepted").checked,defects:$("comDefects").value.trim(),date:new Date().toISOString()};
+ data.commissioningRecords.push(c);persist();renderInstallation();alert("Commissioning record saved. Verify all measurements and approvals before handover.");
+}
+function projectName(id){return data.projects.find(p=>p.id===id)?.name||"Project"}
+function renderAfterSales(){
+ data.monitoringReadings=data.monitoringReadings||[];data.warranties=data.warranties||[];data.maintenanceTasks=data.maintenanceTasks||[];data.serviceRequests=data.serviceRequests||[];
+ const mon=$("monitoringHistory");
+ if(mon)mon.innerHTML='<h4>Recent monitoring readings</h4>'+(data.monitoringReadings.slice().reverse().slice(0,20).map(r=>`<div class="row"><div><b>${esc(projectName(r.projectId))} · ${Number(r.pvKwh||0).toFixed(2)} kWh PV</b><br><span class="note">${new Date(r.date).toLocaleString()} · SOC ${r.soc===""?"—":r.soc+"%"} · Grid in ${r.gridImport||0} kWh / out ${r.gridExport||0} kWh · Load ${r.loadKwh||0} kWh<br>Status: ${esc(r.status||"Not recorded")} · Source: ${esc(r.source||"Not recorded")}</span></div></div>`).join("")||'<p class="note">No readings saved.</p>');
+ const summary=$("monitoringSummary");
+ if(summary){const recent=data.monitoringReadings.slice(-30);const sum=recent.reduce((a,r)=>a+Number(r.pvKwh||0),0);summary.innerHTML=`<div class="result"><b>${sum.toFixed(2)} kWh</b>PV energy across the latest ${recent.length} saved reading(s). This is a sum of user-entered readings, not a live feed.</div>`}
+ const wl=$("warrantyList");
+ if(wl)wl.innerHTML='<h4>Warranty records</h4>'+(data.warranties.map(w=>`<div class="row"><div><b>${esc(w.equipment)} · ${esc(projectName(w.projectId))}</b><br><span class="note">${esc(w.serial||"No serial")} · Provider: ${esc(w.provider||"Not set")}<br>${esc(w.start||"Start not set")} to ${esc(w.end||"End not set")}<br>${esc(w.terms||"")}</span></div></div>`).join("")||'<p class="note">No warranty records.</p>');
+ const ml=$("maintenanceList");
+ if(ml)ml.innerHTML='<h4>Maintenance schedule</h4>'+(data.maintenanceTasks.slice().sort((a,b)=>(a.due||"").localeCompare(b.due||"")).map(m=>{let tech=data.employees.find(e=>e.id===m.techId);return `<div class="row"><div><b>${esc(m.task)} · ${esc(projectName(m.projectId))}</b><br><span class="note">Due: ${esc(m.due||"Not set")} · ${esc(m.frequency)} · ${esc(tech?.name||"Unassigned")}<br>Status: ${esc(m.status)} · ${esc(m.notes||"")}</span></div>${m.status!=="Completed"?`<button class="secondary" onclick="completeMaintenance('${esc(m.id)}')">Complete</button>`:'<span class="pill">Completed</span>'}</div>`}).join("")||'<p class="note">No maintenance tasks scheduled.</p>');
+ const sl=$("serviceList");
+ if(sl)sl.innerHTML='<h4>Service requests</h4>'+(data.serviceRequests.slice().reverse().map(s=>{let tech=data.employees.find(e=>e.id===s.techId),cust=data.customers.find(c=>c.id===s.customerId);return `<div class="row"><div><b>${esc(s.number)} · ${esc(s.category)}</b><br><span class="note">${esc(cust?.name||"Customer not linked")} · ${esc(projectName(s.projectId))}<br>Priority: ${esc(s.priority)} · Status: ${esc(s.status)} · Assigned: ${esc(tech?.name||"Unassigned")}<br>Reported: ${esc(s.issue||"")}<br>Action: ${esc(s.action||"")}</span></div><button class="secondary" onclick="updateServiceRequest('${esc(s.id)}')">Update</button></div>`}).join("")||'<p class="note">No service requests.</p>');
+}
+function saveMonitoringReading(){
+ const projectId=$("monProject").value;if(!projectId)return alert("Select a project.");
+ const fields=["monPV","monTotal","monSOC","monImport","monExport","monLoad"];
+ const vals=fields.map(id=>$(id).value.trim());
+ for(let i=0;i<vals.length;i++){if(vals[i]!==""&&(!Number.isFinite(Number(vals[i]))||Number(vals[i])<0))return alert("Enter non-negative numeric readings or leave fields blank.");}
+ if(vals[2]!==""&&Number(vals[2])>100)return alert("Battery SOC must be between 0 and 100%.");
+ const dt=$("monDate").value?new Date($("monDate").value).toISOString():new Date().toISOString();
+ data.monitoringReadings.push({id:makeId(),projectId,date:dt,pvKwh:vals[0]||"",totalKwh:vals[1]||"",soc:vals[2]||"",gridImport:vals[3]||"",gridExport:vals[4]||"",loadKwh:vals[5]||"",status:$("monStatus").value.trim(),source:$("monSource").value.trim()});
+ persist();renderAfterSales();alert("Monitoring reading saved as a manual record.");
+}
+function saveWarranty(){
+ const projectId=$("warProject").value,equipment=$("warEquipment").value.trim();
+ if(!projectId||!equipment)return alert("Select a project and enter the equipment/component.");
+ const start=$("warStart").value,end=$("warEnd").value;if(start&&end&&end<start)return alert("Warranty end date cannot be before start date.");
+ data.warranties.push({id:makeId(),projectId,equipment,serial:$("warSerial").value.trim(),provider:$("warProvider").value.trim(),start,end,terms:$("warTerms").value.trim(),createdAt:new Date().toISOString()});
+ persist();renderAfterSales();alert("Warranty record saved. Keep original warranty documents and receipts.");
+}
+function saveMaintenanceTask(){
+ const projectId=$("maintProject").value,task=$("maintTask").value.trim(),due=$("maintDue").value;
+ if(!projectId||!task||!due)return alert("Select a project, enter a task and choose a due date.");
+ data.maintenanceTasks.push({id:makeId(),projectId,task,due,techId:$("maintTech").value,frequency:$("maintFrequency").value,notes:$("maintNotes").value.trim(),status:"Scheduled",createdAt:new Date().toISOString()});
+ persist();$("maintTask").value="";$("maintNotes").value="";renderAfterSales();alert("Maintenance task scheduled.");
+}
+function completeMaintenance(id){
+ const m=data.maintenanceTasks.find(x=>x.id===id);if(!m)return;
+ const notes=prompt("Enter completion notes / findings:",m.completionNotes||"");if(notes===null)return;
+ m.status="Completed";m.completedAt=new Date().toISOString();m.completionNotes=notes;persist();renderAfterSales();
+}
+function saveServiceRequest(){
+ const projectId=$("svcProject").value,issue=$("svcIssue").value.trim();if(!projectId||!issue)return alert("Select a project and enter the customer's reported issue.");
+ const s={id:makeId(),number:"LR-SR-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+String(data.serviceRequests.length+1).padStart(3,"0"),projectId,customerId:$("svcCustomer").value,category:$("svcCategory").value,priority:$("svcPriority").value,issue,status:$("svcStatus").value,techId:$("svcTech").value,action:$("svcAction").value.trim(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ data.serviceRequests.push(s);persist();$("svcIssue").value="";$("svcAction").value="";renderAfterSales();alert("Service request saved: "+s.number);
+}
+function updateServiceRequest(id){
+ const s=data.serviceRequests.find(x=>x.id===id);if(!s)return;
+ const status=prompt("Update service status (Open, Scheduled, In Progress, Waiting for Parts, Resolved, Closed):",s.status);if(status===null)return;
+ const action=prompt("Action taken / repair notes:",s.action||"");if(action===null)return;
+ s.status=status.trim()||s.status;s.action=action;s.updatedAt=new Date().toISOString();persist();renderAfterSales();
+}
+
+function renderProject360(){
+ const sel=$("p360Project"),out=$("project360Summary");if(!sel||!out)return;
+ const id=sel.value;if(!id){out.innerHTML='<p class="note">Choose a project to load its overview.</p>';return}
+ const p=data.projects.find(x=>x.id===id);if(!p){out.innerHTML='<p class="note">Project not found.</p>';return}
+ const customer=data.customers.find(c=>c.id===p.customerId);
+ const linked=(key)=>((data[key]||[]).filter(x=>x.projectId===id));
+ const quotes=linked("quotes"),designs=linked("engineeringDesigns"),orders=linked("purchaseOrders");
+ const allocations=linked("stockTransactions"),work=linked("workOrders"),commissioning=linked("commissioningRecords");
+ const monitoring=linked("monitoringReadings"),warranties=linked("warranties"),maintenance=linked("maintenanceTasks");
+ const services=linked("serviceRequests"),handovers=linked("handovers");
+ const quoteTotal=quotes.reduce((s,q)=>s+Number(q.total||q.grandTotal||0),0);
+ const rows=[
+ ["Customer",customer?.name||"Not linked"],
+ ["Quotation",quotes.length+" saved · "+money(quoteTotal)],
+ ["Engineering",designs.length+" saved record(s)"],
+ ["Procurement",orders.length+" purchase order(s) · "+allocations.length+" stock movement(s)"],
+ ["Installation",work.length+" work order(s)"],
+ ["Commissioning",commissioning.length+" record(s)"],
+ ["Handover",handovers.length+" record(s)"],
+ ["Monitoring",monitoring.length+" manual reading(s)"],
+ ["Warranty",warranties.length+" record(s)"],
+ ["Maintenance",maintenance.length+" task(s)"],
+ ["Service",services.length+" service case(s)"]
+ ];
+ const timeline=[
+ ...quotes.map(x=>({date:x.createdAt||x.date,label:"Quotation saved "+(x.number||x.reference||"")})),
+ ...designs.map(x=>({date:x.createdAt||x.date,label:"Engineering record: "+(x.type||"design")})),
+ ...orders.map(x=>({date:x.createdAt||x.date,label:"Purchase order: "+(x.number||x.status||"record")})),
+ ...work.map(x=>({date:x.createdAt||x.date,label:"Work order: "+(x.number||x.status||"record")})),
+ ...commissioning.map(x=>({date:x.date||x.createdAt,label:"Commissioning record saved"})),
+ ...handovers.map(x=>({date:x.date||x.createdAt,label:"Customer handover recorded"})),
+ ...monitoring.map(x=>({date:x.date||x.createdAt,label:"Manual monitoring reading saved"})),
+ ...maintenance.map(x=>({date:x.due||x.createdAt,label:"Maintenance: "+(x.task||"task")+" · "+(x.status||"")})),
+ ...services.map(x=>({date:x.createdAt,label:"Service case: "+(x.number||x.category||"case")+" · "+(x.status||"")}))
+ ].filter(x=>x.date).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
+ out.innerHTML=`<div class="result"><strong>${esc(p.name)}</strong>${esc(customer?.name||"Customer not linked")} · ${esc(p.address||"Site address not entered")}<br>Project status: ${esc(p.status||"Not set")} · System size: ${esc(p.size??"—")} kW<br>Counts include only records already linked by project ID.</div><h4>Project journey</h4>${rows.map(([a,b])=>`<div class="row"><b>${esc(a)}</b><span class="note">${esc(b)}</span></div>`).join("")}<h4>Recent activity</h4>${timeline.length?timeline.map(t=>`<div class="row"><span>${esc(t.label)}</span><span class="note">${esc(String(t.date).slice(0,10))}</span></div>`).join(""):'<p class="note">No linked activity records yet.</p>'}<p class="note">Quotation totals are quoted amounts only, not payments collected, supplier payments, actual costs or profit.</p>`;
+}
+function saveHandover(){
+ const projectId=$("hoProject").value,date=$("hoDate").value,customer=$("hoCustomer").value.trim();
+ if(!projectId||!date||!customer)return alert("Select a project, date and customer / representative name.");
+ const p=data.projects.find(x=>x.id===projectId);
+ data.handovers.push({id:makeId(),projectId,customerId:p?.customerId||"",date,customer,documents:$("hoDocs").value.trim(),training:$("hoTraining").value.trim(),defects:$("hoDefects").value.trim(),acknowledgement:$("hoAck").value.trim(),createdAt:new Date().toISOString()});
+ persist();renderHandoverHistory();if($("p360Project")){$("p360Project").value=projectId;renderProject360()}
+ ["hoCustomer","hoDocs","hoTraining","hoDefects","hoAck"].forEach(id=>$(id).value="");
+ alert("Handover record saved locally. Typed acknowledgement is not a verified electronic signature.");
+}
+function renderHandoverHistory(){
+ const el=$("handoverHistory");if(!el)return;
+ el.innerHTML='<h4>Saved handover records</h4>'+(data.handovers.slice().reverse().map(h=>`<div class="row"><div><b>${esc(projectName(h.projectId))} · ${esc(h.customer)}</b><br><span class="note">${esc(h.date)} · Acknowledgement: ${esc(h.acknowledgement||"Not entered")}<br>Documents: ${esc(h.documents||"Not listed")}<br>Outstanding items: ${esc(h.defects||"Not listed")}</span></div></div>`).join("")||'<p class="note">No handover records saved.</p>');
+}
+
 function calcROI(){let b=val("bill"),o=val("offset")/100,c=val("cost");if(b<=0||o<=0||o>1||c<=0)return alert("Enter valid values; offset must be 1–100%.");let saving=b*o;showResult(`<strong>${money(saving)} / month</strong>Estimated annual savings: ${money(saving*12)}<br>Simple payback: ${(c/(saving*12)).toFixed(1)} years`)}
 function saveChecklist(){let n=document.querySelectorAll(".check:checked").length;$("checkMsg").textContent=`${n} of 10 checklist items checked. This checklist is a record aid, not a substitute for approved commissioning procedures.`}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lirod-solarpro-backup.json";a.click();URL.revokeObjectURL(a.href)}
