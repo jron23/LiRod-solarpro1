@@ -1,3 +1,7 @@
+LiRod SolarPro Development Build 0.10.61
+
+Build 0.10.61 adds the Step-by-Step PV Installation Guide & Installer Checklist. It includes nine field workflow stages: pre-installation planning, site survey/receiving, safety/isolation, mounting, PV module placement, DC/inverter/battery installation, AC/grid interface, inspection/testing/commissioning hold point, and customer handover. Checklists can be saved per project (or as general training progress) in existing local settings and printed/saved as PDF through the document preview. No IndexedDB schema migration; service worker cache updated to v79. This is a field-record aid, not an engineering design, safety certification, permit or energization authorization. Work and commissioning require qualified/authorized personnel, approved drawings, manufacturer instructions and applicable requirements.
+
 LiRod SolarPro Development Build 0.10.43
 
 Build 0.10.43 adds the Customer Relationship Dashboard, consolidating customer sales stage, quotations, recorded payments, projects, invoices, follow-ups, sales activity and customer document history. It uses existing local records and does not add a database store.
@@ -752,3 +756,22 @@ Limitations: This feature transfers technical data only. It does not verify manu
 - Exact electrical datasheet values are intentionally not invented where the public listing does not publish them. Battery nominal voltage/capacity are populated only where the seller listing identifies them; calculated nominal kWh is documented in notes.
 - Market prices are indicative public listing snapshots, not verified wholesale cost, binding quotes, or guaranteed Lemery/Taal availability. Confirm exact variant, datasheet, warranty, seller stock, delivery and VAT before quoting or purchasing.
 - No IndexedDB schema migration; uses existing equipment/inventory records. Service worker cache: v77.
+
+
+## Build 0.10.59 — PV System Types and Net-Metering Quotation Option
+
+- Expanded the quotation generator PV system type selector to: Grid-tied (no battery), Off-grid (standalone), Hybrid (grid-interactive with backup), Grid-tied + AC-coupled battery, and Zero-export grid-tied.
+- The selected PV system type is saved with the quotation and displayed in the customer-facing quotation, including when no BOM template has yet been added.
+- BOM inverter inventory matching now uses Grid-tied Inverter, Off-grid Inverter, or Hybrid Inverter category according to the selected topology.
+- Added an optional net-metering application assistance checkbox, service fee, and scope/notes field to the quotation. The fee is included in the quotation subtotal only when the option is selected.
+- Net-metering option is blocked for off-grid and zero-export system selections. Grid-connected systems still require utility eligibility, technical approval and written authorization; selecting the option does not guarantee approval or permission to export.
+- Quotation revisions restore the selected system type and net-metering option details.
+- No IndexedDB schema migration; fields are saved within existing quotation records. Service worker cache: v77.
+- Preliminary commercial quotation support only. Verify actual inverter topology, export controls, utility requirements and system design before issuing.
+
+## Build 0.10.60 – Quick-add common appliances
+- Added a quick-add selector to the Appliance & Load Profile Builder for common Philippine household and small-business loads: refrigerator, inverter refrigerator, LED bulbs, electric fans, televisions, Wi-Fi router/modem, laptop, desktop computer, rice cooker, electric kettle, water dispenser, washing machine, 0.5–2.0 HP air conditioners, microwave oven, 0.5 HP water pump, CCTV channel and phone charger.
+- Selecting an appliance adds an editable row with an illustrative default wattage, hours/day and days/month. Users can change quantity and all values before calculating.
+- Existing custom appliance entry, saved load profiles, quotations and sizing calculations are preserved.
+- Defaults are planning estimates only; verify actual nameplate/manufacturer data or measured energy use. Motor/air-conditioner surge and inverter compatibility require separate checks.
+- No IndexedDB schema migration; service worker cache updated to v78.
