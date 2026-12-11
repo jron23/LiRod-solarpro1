@@ -125,3 +125,17 @@ Limitations:
 - Typed handover acknowledgement is not a verified electronic signature.
 - Monitoring remains manual entry only; no manufacturer API, live telemetry, alarms or background notifications are included.
 - This build has not undergone formal Phase 5 QA. Phase 6 deployment has not been performed or authorized.
+
+
+## Build 0.9.1 – Inventory-linked quotation Bill of Materials
+
+- Inventory records now support a brand / manufacturer field.
+- Quotation generator includes a BOM selector populated from the inventory catalogue.
+- Selecting a material adds it as an equipment quotation line with brand, name, model/SKU, unit, quantity and purchase cost.
+- Quotation stores the linked inventory ID and a snapshot of brand, SKU, category, unit and stock at quotation time.
+- Printable quotation includes a separate BOM schedule.
+- Quantity greater than on-hand stock displays an insufficient-stock warning.
+- Adding BOM lines does not reserve or deduct inventory; stock movements remain a separate, explicit action.
+- BOM item costs are included in quotation totals and equipment markup.
+- Existing inventory records without brand values remain supported.
+- Phase 5 regression testing must be repeated for this scope change; Build 0.9.0 QA does not cover this feature.
