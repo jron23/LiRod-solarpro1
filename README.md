@@ -1,3 +1,11 @@
+LiRod SolarPro Development Build 0.10.43
+
+Build 0.10.43 adds the Customer Relationship Dashboard, consolidating customer sales stage, quotations, recorded payments, projects, invoices, follow-ups, sales activity and customer document history. It uses existing local records and does not add a database store.
+
+LiRod SolarPro Development Build 0.10.42
+
+Build 0.10.42 adds a Sales Activity Log for customer interactions and follow-up history. Records are stored locally in app settings and included in normal app data backup.
+
 # LiRod SolarPro – Development Build 0.10.11
 
 Phase 4 development build containing Milestones 1–3. This is an incremental update of the existing HTML/CSS/JavaScript offline-first PWA.
@@ -576,3 +584,171 @@ Limitations: This feature transfers technical data only. It does not verify manu
 - Generates a printable customer load and PV sizing report through the branded document workflow.
 - Important: energy-only tariff approximation. Does not model tiered utility tariffs, fixed charges, taxes, net-metering/export credit, demand charges or time-of-use rates. Preliminary sizing only; professional electrical and site validation required.
 - No IndexedDB schema migration; service worker cache v54.
+
+## Build 0.10.36 – Customer Load Profile and Quotation Integration
+- Appliance/load profiles can now be linked to an existing customer record when created.
+- Customer Management adds an Appliance / Load Profiles action that opens the Load Profile Builder filtered to that customer.
+- Quotation Generator can import a saved load profile.
+- Importing a profile selects its linked customer, calculates preliminary PV capacity from stored bill/consumption and assumptions, selects the next supported system template size, applies the profile's PV module wattage and calculated module count, and adds a zero-priced sizing-basis note line to the quote.
+- User must review actual inventory selection, equipment compatibility, BOM quantities, final design and all pricing before issuing/saving a customer quotation.
+- No database schema migration; profiles remain in existing settings data and are included in existing app backup/export. Service worker cache v55.
+
+## Build 0.10.37 – 12-Month Energy Consumption Analysis
+- Load Profile Builder supports up to 12 billing records, each with billing month, bill amount, editable PHP/kWh tariff and optional actual kWh.
+- Per-month actual kWh takes priority; otherwise monthly consumption is estimated as bill amount divided by the entered tariff.
+- Calculates recorded-month average, minimum and maximum monthly consumption and shows the month-by-month history.
+- When at least one valid monthly record exists, the average historical monthly kWh is used as the sizing basis in preference to the single current bill entry.
+- Compares indicative monthly generation and energy-to-consumption ratio for 3, 5, 6, 8, 10, 12 and 16 kWp array sizes using entered peak sun hours and performance ratio.
+- Saves/restores monthly bill history as part of each local appliance/load profile; printable customer report includes history and PV size comparison.
+- Seasonal analysis is limited to observed month-to-month min/max and history; no weather or future seasonal forecast is inferred. Tariff estimate remains energy-only and does not model tiered rates, fixed charges, taxes, demand charges, time-of-use or export credits.
+- No IndexedDB schema migration; service worker cache v56.
+
+## Build 0.10.38 – Solar Savings & ROI Analysis
+- Extended the customer load profile calculator with installed system price, PV self-consumption percentage, optional export credit, annual tariff escalation, annual PV degradation and annual maintenance allowance.
+- Estimates monthly direct bill savings, monthly export value, annual gross savings, annual savings after maintenance, remaining energy-only bill and simple payback.
+- Adds cumulative 5-, 10- and 15-year savings projections and net savings after installed system price.
+- Saves/restores ROI assumptions with customer load profiles and includes ROI results in the branded printable customer sizing report.
+- Model assumptions: monthly generation is based on PV array × peak sun hours × performance ratio × billing days; direct self-consumption is limited by monthly usage; remaining generation is treated as export at the entered export credit.
+- Does not model financing, interest, taxes, fixed charges, demand charges, time-of-use/tiered tariffs, battery replacement, inverter replacement, changing customer load, seasonal irradiance or actual utility net-metering approval. Export value defaults to ₱0 unless explicitly entered. Estimates are not guaranteed savings or investment returns.
+- No IndexedDB schema migration; service worker cache v57.
+
+## Build 0.10.39 – Professional Solar Proposal Generator
+- Added a dedicated Solar Proposal Generator module.
+- Generates a branded customer proposal from a saved quotation, including quotation reference/revision, customer, quote line items, subtotal/discount/total, validity, scope, exclusions and payment terms.
+- Optional matching customer appliance/load profile can add bill consumption, entered tariff and preliminary PV sizing basis to the proposal.
+- Proposal documents are saved through the central document workflow and linked to the source quotation, customer and project where available.
+- Proposal includes a preliminary-design and non-guaranteed-savings disclaimer. Users must confirm customer details, quotation values, scope, validity and terms before sharing.
+- Does not automatically certify engineering, guarantee savings, confirm net-metering/export credit, or replace site survey and qualified engineering review.
+- No IndexedDB schema migration; service worker cache v58.
+
+## Build 0.10.39 – Professional Solar Proposal Generator
+- Added a dedicated Solar Proposal Generator module.
+- Generates a branded customer proposal from a saved quotation, including quotation reference/revision, customer, quote line items, subtotal/discount/total, validity, scope, exclusions and payment terms.
+- Optional matching customer appliance/load profile can add bill consumption, entered tariff and preliminary PV sizing basis to the proposal.
+- Proposal documents are saved through the central document workflow and linked to the source quotation, customer and project where available.
+- Proposal includes preliminary-design and non-guaranteed-savings disclaimers; confirm all customer details, quote values and terms before sharing.
+- No IndexedDB schema migration; service worker cache v58.
+
+
+## Build 0.10.44 — Customer Communication Templates
+- Editable drafts for quotation follow-ups, payment reminders, installation updates, site survey scheduling, and thank-you/after-sales check-ins.
+- Drafts can be copied to the clipboard or saved to the existing customer sales activity history.
+- Messages are not sent automatically; review customer, quotation, amounts and details before sending.
+- Uses existing local sales activity settings; no IndexedDB schema migration. Service worker cache: v63.
+
+
+## Build 0.10.45 — Customer Service Case Management
+- Added local service case register linked to customers and optional projects.
+- Records case number, category, priority, initial report, assigned technician, status, progress notes and resolution history.
+- Statuses: Open, In Progress, Waiting for Customer, Resolved, Closed.
+- Uses existing settings storage; no IndexedDB schema migration. Service worker cache: v64.
+- Case assignment and status are manual; no automated dispatch, SLA monitoring, messaging or warranty adjudication.
+
+
+## Build 0.10.46 — Warranty Claim & Repair History Integration
+- Added a warranty claim and repair register linked to existing warranty records.
+- Optional links to existing service requests and customer service cases.
+- Records claim reference, submission date, status, provider response, repair/replacement details and completion date.
+- Maintains dated status/repair history in existing settings storage; no IndexedDB schema migration. Service worker cache: v65.
+- Does not decide warranty eligibility or submit claims to manufacturers/suppliers. Repair records must reflect actual work by qualified personnel.
+
+
+## Build 0.10.47 — Preventive Maintenance Service Reports
+- Completing a scheduled maintenance task now creates a dated service report with customer/project context, assigned technician, task, due date, frequency and completion findings.
+- Added Maintenance Service Reports & History panel and printable report through Document Manager.
+- Completion history is retained with the maintenance task; reports are stored in existing settings and linked to project/customer when available.
+- No IndexedDB schema migration. Service worker cache: v66.
+- Reports are manually entered records, not electrical safety certificates or warranty approvals.
+
+
+## Build 0.10.48 — Customer Service History Dashboard
+- Expanded Customer Relationship Dashboard with a consolidated service history section.
+- Shows linked service cases, service requests/repair notes, warranty records, warranty claims and repair outcomes, completed maintenance reports and scheduled maintenance.
+- Matches records by customer ID and linked project IDs where available; legacy records without reliable links may not appear.
+- Read-only dashboard; source records remain managed in their existing modules. No IndexedDB schema migration. Service worker cache: v67.
+
+
+## Build 0.10.49 — Customer Handover & Sign-off Improvements
+- Expanded handover record with commissioning/functional test summary, customer checklist, acceptance status, comments/outstanding actions and handover representative.
+- Saved handover records now have a printable branded report through the central document workflow, linked to customer/project where available.
+- Existing records remain readable; older records display fields as not recorded. No IndexedDB schema migration. Service worker cache: v68.
+- Typed acknowledgement is not identity-verified electronic signature or legal certification. Test results must reflect actual performed tests.
+
+
+## Build 0.10.50 — Commissioning Test Records & Technical Verification Reports
+- Expanded commissioning records with structured recorded outcomes for PV string polarity/Voc, insulation resistance, grounding/bonding, AC/protection, battery/BMS and inverter functional checks.
+- Added test instrument/calibration references and approved procedure/design references.
+- Saved commissioning records can generate a branded printable technical verification report through the central document workflow, linked to customer/project where available.
+- Existing commissioning records remain readable; new fields display as not recorded. No IndexedDB schema migration. Service worker cache: v69.
+- Checklist selections are user-entered declarations only; no engineering limits or compliance are automatically validated.
+
+
+## Build 0.10.51 — Installation Defect & Corrective Action Tracking
+- Added project-linked defect/punch-list register with optional work order and commissioning record links.
+- Captures category, severity, observation, corrective action, assigned technician, target date and status/history.
+- Supports status updates, verification notes and printable branded corrective-action report saved in Document Manager.
+- Uses existing settings storage; no IndexedDB schema migration. Service worker cache: v70.
+- Closure is a manual record and does not independently verify safety or authorize energization.
+
+
+## Build 0.10.52 — Installation QA Inspection Checklists
+- Added a ten-point installation quality inspection checklist per work order, with Pass / Fail / N/A / Not inspected outcomes and evidence notes.
+- Records inspection date, inspector, summary counts and outstanding notes.
+- Printable QA inspection report is saved through the Document Manager and linked to the project where available.
+- Uses existing settings storage; no IndexedDB schema migration. Service worker cache: v71.
+- Recorded checklist results are not independent engineering certification or authorization to energize.
+
+
+## Build 0.10.53 — Customer Installation Acceptance & Final Sign-off
+- Added separate customer acceptance decisions linked to saved handover records.
+- Captures customer/representative, LiRod representative, decision date, acceptance status, outstanding punch-list actions and comments.
+- Retains dated acceptance history and produces printable sign-off reports through Document Manager.
+- Updates the linked handover's current acceptance and outstanding-items fields while preserving separate dated decision records.
+- Uses existing settings storage; no IndexedDB schema migration. Service worker cache: v72.
+- Typed acknowledgements are not verified electronic signatures or legal contracts.
+
+
+## Build 0.10.54 — Installation Photo Evidence Gallery
+- Added a project-filterable gallery for photos already attached to saved installation progress updates.
+- Search by photo filename, work order and progress notes; view photo details in a separate window.
+- Project 360° now summarizes the count of linked installation photos.
+- Reuses existing installation log photo storage; no new attachments workflow, IndexedDB store or schema migration.
+- Photos remain device-local and may consume device storage; include app data in regular backups.
+- Service worker cache: v73.
+
+
+## Build 0.10.55 — Net-Metering Manager
+- Added net-metering customer/project profiles, distribution utility and application-stage tracking.
+- Added configurable application-readiness checklist for DU/LGU documents, technical evaluation, permits, inspection, agreement, metering and commissioning.
+- Added monthly grid import/export kWh ledger with manually entered import rate and DU-approved export-credit rate; estimates exported-energy credit separately from actual utility bill credits.
+- Records actual credit applied and actual carried-forward balance from utility bills, plus bill/meter reference.
+- Added customer/project-linked printable net-metering reports through Document Manager.
+- Data stored in existing settings backup; no IndexedDB schema migration. Service worker cache: v74.
+- Philippine policy context: ERC Resolution No. 15, Series of 2025 amended net-metering rules and permits banking/rollover of credits subject to the rules; utility-specific forms, rates, technical evaluation and approvals must be confirmed with the serving DU. Estimates never establish approval to parallel or export.
+
+
+## Build 0.10.56 — Net-Metering Savings & Self-Consumption Analysis
+- Extended monthly net-metering ledger with PV generation and customer consumption inputs.
+- Estimates self-consumed PV energy as the lesser of (PV generation minus grid export) and customer load; direct savings use the manually entered import energy rate.
+- Separates direct self-consumption savings from estimated export credits and actual utility credits.
+- Adds installed system price and annual maintenance assumptions to profile; summarizes recorded-period value, indicative annualized value and simple payback when sufficient data exists.
+- Reports disclose incomplete data and annualization assumptions; no guaranteed bill savings or utility approval is implied.
+- Uses existing settings storage; no IndexedDB schema migration. Service worker cache: v75.
+
+
+## Build 0.10.57 — Net-Metering Application Document Tracker
+- Added a per-profile checklist for common application documents and milestones, with statuses, document references/filenames and notes.
+- Added readiness summary and printable customer submission checklist pack through Document Manager.
+- Includes utility forms, bill/account proof, identity/authorization, design/SLD, equipment datasheets, inverter compliance, permits/inspection, utility agreement and metering/authorization records.
+- Requirements are illustrative tracking prompts only; exact current DU/LGU forms and acceptance criteria must be confirmed locally. No utility submission or document upload is performed.
+- Uses existing net-metering profile settings; no IndexedDB schema migration. Service worker cache: v76.
+
+
+## Build 0.10.58 — Philippine Market Equipment Starter Catalog
+- Added a one-click Philippine-market starter catalog import in Equipment Database.
+- Seeds 20 named PV modules, hybrid/off-grid inverters, LiFePO4 batteries, DC/AC protection items, MC4 connectors and mounting accessories into Equipment Database and Inventory.
+- Captures public Philippine seller/listing price references in PHP, source name, source URL and checked date (2026-12-12); all imported stock quantities start at zero.
+- Avoids duplicate imports by brand + SKU. Existing stock, supplier assignments and user-entered records are not overwritten.
+- Exact electrical datasheet values are intentionally not invented where the public listing does not publish them. Battery nominal voltage/capacity are populated only where the seller listing identifies them; calculated nominal kWh is documented in notes.
+- Market prices are indicative public listing snapshots, not verified wholesale cost, binding quotes, or guaranteed Lemery/Taal availability. Confirm exact variant, datasheet, warranty, seller stock, delivery and VAT before quoting or purchasing.
+- No IndexedDB schema migration; uses existing equipment/inventory records. Service worker cache: v77.
